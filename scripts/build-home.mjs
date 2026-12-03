@@ -11,6 +11,7 @@ const base='/'+(process.env.SITE_BASE_PATH||'').split('/').filter(Boolean).join(
 const siteURL=publicDemo?'https://jingjingtu.github.io'+base:'http://127.0.0.1:4188/';
 const url=relative=>base+relative.replace(/^\//,'');
 const dir=path.join(root,publicDemo?'landing/site':'landing/dist'),assets=path.join(dir,'assets'),appDir=path.join(dir,'app');
+await fs.mkdir(path.join(root,'landing/qa'),{recursive:true});
 await fs.mkdir(assets,{recursive:true});await fs.mkdir(path.join(appDir,'assets'),{recursive:true});
 const hash=b=>createHash('sha256').update(b).digest('hex').slice(0,10);
 const model=await fs.readFile(path.join(root,'public/landing-assets/fresh-fridge.meshopt.glb'));
