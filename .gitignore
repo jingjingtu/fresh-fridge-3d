@@ -1,0 +1,21 @@
+node_modules/
+dist/
+tools/
+*.blend1
+*.log
+.DS_Store
+landing/site/
+landing/qa/
+qa/
+artifacts/
+*.traineddata
+.env
+.env.*
+!.env.example
+# Local rendering references are kept on disk; publish model and code only.
+references/
+# Reproducible generated offline bundle
+landing/鲜有数-3D首页.html
+# Uncompressed copies of App artwork; optimized WebP is the published source.
+landing/app/assets/fridge-open.png
+landing/app/assets/fridge-closed.png

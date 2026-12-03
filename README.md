@@ -1,0 +1,55 @@
+# 鲜有数 · Fresh Knows 3D
+
+**[打开线上首页](https://jingjingtu.github.io/fresh-fridge-3d/)** · **[独立体验 App](https://jingjingtu.github.io/fresh-fridge-3d/app/?view=single)**
+
+小票拍一张，食材一起记。还有几天到期，打开就有数。
+
+这是独立开发的品牌产品首页：Blender Python 创建可编辑复古冰箱，Three.js 加载真实 GLB，GSAP 驱动连续缩放、固定铰链开关门、食材驶出与归位。包含 MiSans Heavy、响应式排版和可实际操作的 App 演示。
+
+## 核心体验
+
+- 小票拍照：浏览器内实际识别照片，整理为可编辑食材清单，整批确认入库；示例小票可直接体验。
+- 到期提醒：显示“还有 N 天到期 / 今天到期”，未知日期保留待核对。吃完同步清单，可撤销。
+- 相同库存：首页与 App 共用当前浏览器库存。提醒时间可调整，刷新保留，支持重置演示。
+- 真实三维：固定双门铰链、内胆、隔板、门内架、抽屉和食材。支持滚动动画、悬停自动旋转和拖动。
+
+线上版是可交互演示；系统锁屏通知尚未接入。食品到期日需核对包装，不能从小票购买日期猜测。照片在当前设备内识别，不提交到外部识别服务。首次识别会按需下载识别资源，首页不预加载它们。
+
+## 本地运行
+
+需要 Node.js 22 或更新版本。
+
+```sh
+npm ci
+npm run build:pages
+npm run preview:pages
+```
+
+打开 `http://127.0.0.1:4190/fresh-fridge-3d/`。它使用与 GitHub Pages 相同的项目路径和浏览器 OCR。
+
+原 Mac 本机版可运行 `npm run build:home`、`npm run preview:home`，地址 `http://127.0.0.1:4188/`；自己的图片由 macOS Vision 识别，需要编译 `scripts/receipt-ocr.swift`。原独立三维查看器使用 `npm run dev`，地址 `http://127.0.0.1:4186/`。
+
+## 验证与自动发布
+
+```sh
+npm test
+npm run build:pages
+node scripts/check-pages-build.mjs
+```
+
+推送到 `main` 后，GitHub Actions 自动测试、构建并发布 GitHub Pages。发布目录为 `landing/site/`；它在构建时生成，未把依赖、运行工具或本机缓存提交到仓库。
+
+## 文件
+
+- `landing/`：首页、共享录入/库存逻辑、App、本地提案副本与自查报告。
+- `blender/fresh-fridge.blend`：可编辑原始场景。
+- `blender/build_fridge.py`：自动建模脚本。
+- `public/models/fresh-fridge.glb`：原始网页模型。
+- `public/landing-assets/fresh-fridge.meshopt.glb`：首页压缩模型，约 927 KB，比原始 GLB 小 91.1%。
+- `renders/`：Blender 实际渲染。
+- `src/`：独立三维查看器；使用方法见 [MODEL.md](MODEL.md)。
+- `.github/workflows/pages.yml`：自动发布。
+
+本项目保留原始模型、材质与铰链结构，没有修改既有鲜有数汇报网站。App 基于用户提供的 [冰箱搭子原型](https://zhaizhiqiang1993-art.github.io/fridge-buddy-showcase/) 本地整合。
+
+依赖及素材来源见 [THIRD_PARTY.md](THIRD_PARTY.md)。

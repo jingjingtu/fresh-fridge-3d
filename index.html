@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#f4f3ef" />
+  <meta name="description" content="鲜有数复古冰箱 · 可旋转、可开门的独立三维预览。" />
+  <title>鲜有数 · 新鲜的另一面</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+</head>
+<body>
+  <header class="header">
+    <a class="brand" href="/" aria-label="鲜有数首页"><svg viewBox="0 0 28 36" aria-hidden="true"><rect x="3" y="2" width="22" height="32" rx="7"/><path d="M3 14h22M9 7v4m0 8v7"/></svg><span>鲜有数<span class="brand-en">FRESH, IN VIEW.</span></span></a>
+    <div class="header-center">新鲜的另一面 <span>/</span> 3D STUDIO</div>
+    <span class="edition">独立模型预览 <span>第一阶段</span></span>
+  </header>
+
+  <main class="workspace">
+    <section class="viewer" aria-label="可交互三维冰箱">
+      <div class="intro"><span class="eyebrow">A LITTLE FRESH EVERY DAY</span><h1>把新鲜，<br>打开看看。</h1><p>复古的外表，装着生活的小期待。</p><div class="finish"><span></span> 奶油白 · 复古双门</div></div>
+      <div id="canvas-wrap"><canvas id="scene" aria-label="冰箱三维模型，拖动旋转，滚轮缩放" tabindex="0"></canvas></div>
+      <div id="loading" role="status"><div class="loader-fridge"><span></span></div><p id="loading-text">正在准备新鲜…</p><div class="loading-line"><i id="load-progress"></i></div></div>
+      <button id="reset" class="icon-button reset" aria-label="一键重置" title="一键重置"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 2 8M3 4v6h6"/></svg></button>
+      <div class="model-tag"><span class="tiny-rule"></span><span>FRESH / 01</span><small>圆润一点，生活也温柔一点。</small></div>
+      <div class="stage-bottom"><div class="view-presets" role="group" aria-label="相机视角"><button data-view="classic" class="active">经典视角</button><button data-view="front">正面</button><button data-view="back">背面</button></div><button id="rotate" class="text-button" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m17 3 4 4-4 4M3 11c0-4 4-4 9-4h9M7 21l-4-4 4-4m14 0c0 4-4 4-9 4H3"/></svg>自动环绕</button></div>
+      <div class="gesture"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="6"/><path d="M12 6v4"/></svg>拖动旋转 <span>·</span> 滚轮缩放 <span>·</span> 双击冰箱开门</div>
+    </section>
+
+    <aside class="panel" aria-label="模型交互控制">
+      <div class="panel-heading"><span class="eyebrow">MAKE YOURSELF AT HOME</span><h2>探索这台冰箱</h2><p>每一点新鲜，都值得打开。</p></div>
+      <div class="controls">
+        <div class="control-label"><span>冰箱门</span><output id="angle-value">0°</output></div>
+        <div class="button-pair"><button id="open" class="soft-button"><svg viewBox="0 0 24 24"><path d="M13 4h6v16h-6M4 3l9 2v14l-9 2zM9 11v2"/></svg>打开冰箱</button><button id="close" class="soft-button"><svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M5 10h14M9 6v1m0 7v3"/></svg>关闭冰箱</button></div>
+        <label class="range-label" for="door-angle">开合角度<input type="range" id="door-angle" min="0" max="108" step="1" value="0"/><span class="range-ends"><span>关闭</span><span>108°</span></span></label>
+        <div class="door-toggles"><button id="toggle-freezer" aria-pressed="false">冷冻门<svg viewBox="0 0 32 20"><rect x="1" y="1" width="30" height="18" rx="9"/><circle cx="10" cy="10" r="6"/></svg></button><button id="toggle-main" aria-pressed="false">冷藏门<svg viewBox="0 0 32 20"><rect x="1" y="1" width="30" height="18" rx="9"/><circle cx="10" cy="10" r="6"/></svg></button></div>
+        <div class="divider"></div>
+        <div class="control-label"><span>新鲜食材</span><span id="food-status" class="subtle">安静收好</span></div>
+        <div class="button-pair"><button id="fly" class="soft-button"><svg viewBox="0 0 24 24"><path d="M12 20V5m-5 5 5-5 5 5M4 17v4h16v-4"/></svg>食材飞出</button><button id="return" class="soft-button"><svg viewBox="0 0 24 24"><path d="M12 4v15m-5-5 5 5 5-5M4 7V3h16v4"/></svg>食材归位</button></div>
+        <p class="food-hint">番茄、菠菜、鸡蛋，还有一瓶好牛奶。</p>
+        <div class="divider"></div>
+        <button id="play" class="primary"><svg viewBox="0 0 24 24"><path d="m9 5 11 7-11 7z"/></svg><span id="play-label">完整动画播放</span><span class="duration">约 16 秒</span></button>
+        <div class="timeline"><div><i id="timeline-fill"></i></div><span id="timeline-label">把一段新鲜，慢慢展开</span></div>
+      </div>
+      <div class="panel-footer"><svg viewBox="0 0 24 24"><path d="M12 3c0 9-8 6-8 12a7 7 0 0 0 14 0c0-4-6-4-6-12ZM8 17c0-3 4-3 5-6"/></svg><div><strong>认真建模，自然发生</strong><p>真实三维 · 固定铰链 · 独立食材</p></div></div>
+    </aside>
+  </main>
+  <footer class="footer"><span>鲜有数 <span class="footer-dot">·</span> 趁新鲜，好好吃</span><span id="scene-status" role="status" aria-live="polite">准备模型中</span><a href="/models/fresh-fridge.glb" download>下载三维模型 <svg viewBox="0 0 24 24"><path d="M12 3v12m-4-4 4 4 4-4M5 17v4h14v-4"/></svg></a></footer>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+{
+  "generator": "Blender 4.5.3 LTS",
+  "model": "fresh-fridge.glb",
+  "units": "m",
+  "pivots": {
+    "main": {
+      "name": "Door_Main_Pivot",
+      "blender_position": [
+        0.6899999976158142,
+        -0.5550000071525574,
+        0.9100000262260437
+      ],
+      "gltf_position": [
+        0.6899999976158142,
+        0.9100000262260437,
+        0.5550000071525574
+      ]
+    },
+    "freezer": {
+      "name": "Door_Freezer_Pivot",
+      "blender_position": [
+        0.6899999976158142,
+        -0.5550000071525574,
+        1.9850000143051147
+      ],
+      "gltf_position": [
+        0.6899999976158142,
+        1.9850000143051147,
+        0.5550000071525574
+      ]
+    }
+  },
+  "maxDoorAngle": 108,
+  "foods": [
+    "Food_Tomatoes",
+    "Food_Spinach",
+    "Food_Eggs",
+    "Food_Milk",
+    "Food_Yogurt",
+    "Food_Carrots",
+    "Food_Lemons"
+  ],
+  "objectCount": 363,
+  "triangleCount": 511168
+}
