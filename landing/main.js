@@ -24,15 +24,15 @@ const links=[...document.querySelectorAll('.chapter-dots a')];
 const motion={p:0}, displayed={p:0};
 const intro={amount:reduced?1:0};
 const desktops=[
-  {x:.5,y:.545,h:.49,yaw:.28,roll:-.035,pitch:.015},
-  {x:.405,y:.57,h:.59,yaw:.08,roll:0,pitch:.02},
+  {x:.665,y:.535,h:.72,yaw:.42,roll:-.105,pitch:.035},
+  {x:.61,y:.55,h:.73,yaw:.12,roll:0,pitch:.02},
   {x:.26,y:.57,h:.68,yaw:.15,roll:-.045,pitch:0},
   {x:.68,y:.54,h:.72,yaw:.45,roll:.09,pitch:.01},
   {x:.28,y:.55,h:.43,yaw:.035,roll:0,pitch:.025},
 ];
 const mobiles=[
-  {x:.5,y:.505,h:.40,yaw:.28,roll:-.025,pitch:.01},
-  {x:.315,y:.60,h:.405,yaw:.06,roll:0,pitch:.01},
+  {x:.60,y:.65,h:.40,yaw:.42,roll:-.075,pitch:.025},
+  {x:.315,y:.755,h:.44,yaw:.08,roll:0,pitch:.01},
   {x:.43,y:.78,h:.39,yaw:.12,roll:-.025,pitch:0},
   {x:.63,y:.77,h:.395,yaw:.42,roll:.07,pitch:.01},
   {x:.5,y:.74,h:.30,yaw:.035,roll:0,pitch:.015},
@@ -180,7 +180,7 @@ function applyPose(p,t){
   doorAngle=smooth((p-.20)/.54)*(1-smooth((p-2.70)/.26))*maxAngle;
   mainDoor.rotation.y=doorAngle;freezerDoor.rotation.y=doorAngle;
   drawer.position.copy(drawerRest);drawer.position.z+=drawerOffset(p);
-  foodEntries.forEach((entry,index)=>{const state=foodPosition(index,entry.rest,p,width<900);entry.node.position.fromArray(state.position)});
+  foodEntries.forEach((entry,index)=>{const state=foodPosition(index,entry.rest,p,width<900,true);entry.node.position.fromArray(state.position)});
   focusAmount=smooth((p-1.73)/.27)*(1-smooth((p-2.13)/.50));
   const f=focusAmount;
   spinach.visible=demo.spinach>0;
@@ -194,7 +194,6 @@ function applyPose(p,t){
   const i=Math.min(colors.length-2,Math.floor(p)),u=clamp(p-i,0,1),k=ease(u);
   backgroundColor.copy(colors[i]).lerp(colors[i+1],k);
   const bg='#'+backgroundColor.getHexString();
-  $('room-backdrop').style.opacity=String(1-smooth((p-1.55)/.43));
   const phaseText=intakePhase(p);if(phaseLabel.textContent!==phaseText)phaseLabel.textContent=phaseText;
   const controlsOpacity=smooth((p-.65)/.25)*(1-smooth((p-1.66)/.20));
   for(const element of [entryTickets,sceneDirections]){element.style.opacity=String(controlsOpacity);element.inert=controlsOpacity<.01;element.setAttribute('aria-hidden',String(controlsOpacity<.01))}

@@ -19,13 +19,11 @@ const modelName=`fresh-fridge.${hash(model)}.glb`;
 const font=await fs.readFile(path.join(root,'landing/assets/misans-heavy-subset.woff2'));
 const fontName=`misans-heavy.${hash(font)}.woff2`;
 const fontData='data:font/woff2;base64,'+font.toString('base64');
-const room=await fs.readFile(path.join(root,'landing/assets/kitchen-room.jpg'));
-const roomData='data:image/jpeg;base64,'+room.toString('base64');
-await fs.writeFile(path.join(assets,'kitchen-room.jpg'),room);
+await fs.rm(path.join(assets,'kitchen-room.jpg'),{force:true});
 const receiptCSS=await fs.readFile(path.join(root,'landing/shared/receipt.css'),'utf8');
 const cssSource=(await fs.readFile(path.join(root,'landing/style.css'),'utf8'))+'\n'+receiptCSS;
 const appCSS=(await fs.readFile(path.join(root,'landing/app/style.css'),'utf8'))+'\n'+receiptCSS;
-const minCSS=async(source,fontURL)=>(await transform(source.split('/landing/assets/misans-heavy-subset.woff2').join(fontURL).split('/landing/assets/kitchen-room.jpg').join(fontURL.startsWith('data:')?roomData:url('assets/kitchen-room.jpg')),{loader:'css',minify:true})).code;
+const minCSS=async(source,fontURL)=>(await transform(source.split('/landing/assets/misans-heavy-subset.woff2').join(fontURL),{loader:'css',minify:true})).code;
 const cssOnline=await minCSS(cssSource,url('assets/'+fontName)),cssOffline=await minCSS(cssSource,fontData);
 const originalHTML=await fs.readFile(path.join(root,'landing/index.html'),'utf8');
 const appHTMLSource=await fs.readFile(path.join(root,'landing/app/index.html'),'utf8');
@@ -83,13 +81,13 @@ if(publicDemo){
  await fs.writeFile(path.join(dir,'.nojekyll'),'');
 }
 
-const report={publicDemo,base,background:{file:'kitchen-room.jpg',bytes:room.length},model:{originalBytes:10420140,compressedBytes:model.length,file:modelName},font:{family:'MiSans Heavy',weight:900,bytes:font.length,file:fontName},online:{htmlBytes:Buffer.byteLength(onlineHTML),jsBytes:Buffer.byteLength(onlineJS)},deferredApp:{assetBytes:appAssetBytes,jsBytes:Buffer.byteLength(appOnlineJS)},offline:{bytes:Buffer.byteLength(offlineHTML),file:'鲜有数-3D首页.html'},compression:{}};
+const report={publicDemo,base,model:{originalBytes:10420140,compressedBytes:model.length,file:modelName},font:{family:'MiSans Heavy',weight:900,bytes:font.length,file:fontName},online:{htmlBytes:Buffer.byteLength(onlineHTML),jsBytes:Buffer.byteLength(onlineJS)},deferredApp:{assetBytes:appAssetBytes,jsBytes:Buffer.byteLength(appOnlineJS)},offline:{bytes:Buffer.byteLength(offlineHTML),file:'鲜有数-3D首页.html'},compression:{}};
 for(const [name,data] of [['index.html',Buffer.from(onlineHTML)],['assets/'+jsName,Buffer.from(onlineJS)],['assets/'+modelName,model],['assets/'+fontName,font],['app/index.html',Buffer.from(appHTML(false))],['app/'+appJSName,Buffer.from(appOnlineJS)]]){
  const br=brotliCompressSync(data,{params:{[constants.BROTLI_PARAM_QUALITY]:9}}),gz=gzipSync(data,{level:9});
  await fs.writeFile(path.join(dir,name+'.br'),br);await fs.writeFile(path.join(dir,name+'.gz'),gz);
  report.compression[name]={raw:data.length,brotli:br.length,gzip:gz.length};
 }
-report.online.totalBrotliBytes=Object.entries(report.compression).filter(([name])=>!name.startsWith('app/')).reduce((n,[,item])=>n+item.brotli,0)+room.length;
+report.online.totalBrotliBytes=Object.entries(report.compression).filter(([name])=>!name.startsWith('app/')).reduce((n,[,item])=>n+item.brotli,0);
 const keep=new Set([jsName,jsName+'.br',jsName+'.gz',modelName,modelName+'.br',modelName+'.gz',fontName,fontName+'.br',fontName+'.gz']);
 for(const name of await fs.readdir(assets))if(!keep.has(name)&&/^(home\.[a-f0-9]+\.js|fresh-fridge\.[a-f0-9]+\.glb|misans-heavy\.[a-f0-9]+\.woff2)(\.(br|gz))?$/.test(name))await fs.unlink(path.join(assets,name));
 for(const name of await fs.readdir(appDir))if(/^app\.[a-f0-9]+\.js(\.(br|gz))?$/.test(name)&&!name.startsWith(appJSName))await fs.unlink(path.join(appDir,name));
