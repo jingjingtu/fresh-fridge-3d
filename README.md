@@ -1,6 +1,6 @@
 # 鲜有数 · Fresh Knows 3D
 
-**[打开线上首页](https://jingjingtu.github.io/fresh-fridge-3d/)** · **[独立体验 App](https://jingjingtu.github.io/fresh-fridge-3d/app/?view=single)**
+**[打开线上首页](https://jingjingtu.github.io/fresh-fridge-3d/)** · **[独立三维模型预览](https://jingjingtu.github.io/fresh-fridge-3d/model/)** · **[独立体验 App](https://jingjingtu.github.io/fresh-fridge-3d/app/?view=single)**
 
 拍一下，说一句，或拍张小票。轻松记下来，到期心里有数。
 
@@ -39,7 +39,7 @@ npm run build:pages
 node scripts/check-pages-build.mjs
 ```
 
-推送到 `main` 后，GitHub Actions 自动测试、构建并发布 GitHub Pages。发布目录为 `landing/site/`；它在构建时生成，未把依赖、运行工具或本机缓存提交到仓库。
+推送到 `main` 后，GitHub Actions 自动测试、构建并发布 GitHub Pages。发布目录为 `landing/site/`；它在构建时生成，未把依赖、运行工具或本机缓存提交到仓库。`model/` 同时发布本机 4186 的原独立查看器与原始 GLB，首页和 App 地址不变。
 
 ## 文件
 

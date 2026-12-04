@@ -11,7 +11,8 @@
     "compress:home": "node scripts/compress-home-model.mjs",
     "build:home": "node scripts/build-home.mjs",
     "preview:home": "node scripts/serve-home.mjs",
-    "build:pages": "PUBLIC_DEMO=1 SITE_BASE_PATH=/fresh-fridge-3d/ node scripts/build-home.mjs",
+    "build:pages": "PUBLIC_DEMO=1 SITE_BASE_PATH=/fresh-fridge-3d/ node scripts/build-home.mjs && npm run build:model-preview",
+    "build:model-preview": "node scripts/build-model-preview.mjs",
     "preview:pages": "node scripts/serve-pages-preview.mjs",
     "test": "node --test tests/*.test.mjs"
   },

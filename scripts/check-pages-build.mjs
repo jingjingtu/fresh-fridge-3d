@@ -8,4 +8,14 @@ for(const [,url] of html.matchAll(/(?:href|src|data-src)="(\/[^"\s]+)"/g)){
 for(const name of ['ocr/recognizer.js','ocr/worker.min.js','ocr/core/tesseract-core-lstm.wasm.js','ocr/core/tesseract-core-simd-lstm.wasm.js','ocr/core/tesseract-core-relaxedsimd-lstm.wasm.js','ocr/lang/chi_sim.traineddata.gz','app/index.html'])await fs.access(path.join(root,name));
 const app=await fs.readFile(path.join(root,'app/index.html'),'utf8');assert.ok(app.includes(base+'assets/misans-heavy'));
 const script=await fs.readFile(path.join(root,(html.match(/<script defer src="([^"]+)"/)[1]).slice(base.length)),'utf8');assert.ok(!script.includes('fetch("/api/receipt-ocr"'));
-assert.ok(!html.includes('127.0.0.1'));console.log('Pages build: based assets, model, font, App, download, OCR and share metadata verified.');
+assert.ok(!html.includes('127.0.0.1'));
+const viewer=await fs.readFile(path.join(root,'model/index.html'),'utf8');
+for(const [,url] of viewer.matchAll(/(?:href|src)="(\/[^"\s]+)"/g)){
+ assert.ok(url.startsWith(base+'model/'),`Unbased model preview URL: ${url}`);
+ let rel=url.slice(base.length);if(rel.endsWith('/'))rel+='index.html';await fs.access(path.join(root,rel));
+}
+assert.ok(viewer.includes(base+'model/models/fresh-fridge.glb'));
+const viewerScript=viewer.match(/<script[^>]+src="([^"]+)"/)[1];
+assert.ok((await fs.readFile(path.join(root,viewerScript.slice(base.length)),'utf8')).includes(base+'model/models/fresh-fridge.glb'));
+assert.ok((await fs.readFile(path.join(root,'model/models/fresh-fridge.glb'))).equals(await fs.readFile('public/models/fresh-fridge.glb')),'Published studio model differs from original GLB');
+console.log('Pages build: homepage, original model preview, based assets, App, downloads, OCR and share metadata verified.');

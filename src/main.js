@@ -113,7 +113,7 @@ function resize() {
 
 async function loadModel() {
   try {
-    const gltf = await new GLTFLoader().loadAsync('/models/fresh-fridge.glb', e => {
+    const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/fresh-fridge.glb`, e => {
       if (e.total) $('load-progress').style.width = `${Math.round(e.loaded / e.total * 100)}%`;
     });
     root = gltf.scene; scene.add(root);

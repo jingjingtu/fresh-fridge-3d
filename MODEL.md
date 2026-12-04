@@ -4,6 +4,10 @@
 
 本地地址：**http://127.0.0.1:4186/**
 
+线上地址：**https://jingjingtu.github.io/fresh-fridge-3d/model/**
+
+线上页使用相同查看器和原始 GLB；支持所有旋转、缩放、门角度、食材和完整动画操作。页脚可直接下载 GLB，可编辑 Blender 文件位于本仓库 `blender/fresh-fridge.blend`。
+
 ## 打开预览
 
 ```sh
