@@ -34,3 +34,5 @@ npm run preview:pages
 首页录入区改为轻量三选一流程展示；详细核对只在 App 内进行。三种入口都支持跳转至对应 App 面板。拍食材支持示例、真实照片选择与预览、手动补记（没有接入任意食材图像识别）；语音按用户点击后使用浏览器 Web Speech API，不支持或识别失败时可体验明确标注的示例。语音可能使用浏览器自己的在线服务，见 [SpeechRecognition 官方参考](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition)。
 
 冰箱结尾位置绑定页面中的停靠展示框，离场沿正常页面滚动，避免下一层背景遮住模型。原始 Blender / GLB / 查看器没有变动。
+
+本轮追加了中央厨房开场：房间图片为用户“冰箱项目重启”项目已有素材的压缩副本（298,413B），不修改该项目。食材与抽屉使用原 GLB 独立节点，进门前先对齐，再沿深度放入；轨迹、抽屉随动与可逆滚动由 `tests/fridge-choreography.test.mjs` 采样验证。首屏播放可随时被手动滚动打断。房间计入首屏体积报告。

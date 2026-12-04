@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="/landing/style.css">
 </head>
 <body>
-  <div class="stage" id="stage" aria-hidden="true"><div class="stage-glow"></div></div>
+  <div class="stage" id="stage" aria-hidden="true"><div class="room-backdrop" id="room-backdrop" aria-hidden="true"></div><div class="stage-glow"></div></div>
   <svg id="locator" class="locator" aria-hidden="true"><path id="locator-line"/></svg>
   <div id="food-note" class="food-note" hidden><span class="food-note-mark"></span><div><strong>菠菜 · 还有 1 天到期</strong><span>原位置：冷藏 · 中层</span></div></div>
 
@@ -30,13 +30,13 @@
     <div class="render-stage" id="render-stage"><canvas id="fridge-canvas" aria-label="随滚动连续缩放和开门的三维冰箱"></canvas></div>
     <section class="chapter hero" id="home" aria-labelledby="hero-title">
       <div class="hero-copy">
-        <p class="eyebrow hero-enter">今天先吃什么？ · FRESH KNOWS</p>
+        <p class="eyebrow hero-enter">FRESH KNOWS / A LITTLE FRESH IN EVERY DAY</p>
         <h1 id="hero-title"><span class="title-mask"><span>新鲜，</span></span><span class="title-mask"><span>自有数。</span></span></h1>
         <p class="hero-description hero-enter">拍一下，说一句，或拍张小票。<br>轻松记下来，到期心里有数。</p>
-        <a class="button hero-button hero-enter" href="#open">打开一点新鲜 <span class="button-spark" aria-hidden="true">↘</span></a>
+        <button class="button hero-button hero-enter" id="play-intro" disabled>看一遍，新鲜归位 <span class="button-spark" aria-hidden="true">↘</span></button>
         <div class="hero-entry-links hero-enter" aria-label="三种录入方式"><a href="#receipt" data-intake-link="photo">拍食材</a><a href="#receipt" data-intake-link="receipt">拍小票</a><a href="#receipt" data-intake-link="voice">说一句</a></div>
       </div>
-      <div class="hero-sticker hero-enter"><span>今天也要</span><strong>好好吃饭</strong><svg viewBox="0 0 80 24" aria-hidden="true"><path d="M4 16Q35 1 75 11M10 22Q38 12 68 17"/></svg></div>
+      <div class="hero-sticker hero-enter"><span>一点小事</span><strong>新鲜日常</strong><svg viewBox="0 0 80 24" aria-hidden="true"><path d="M4 16Q35 1 75 11M10 22Q38 12 68 17"/></svg></div>
       <div class="orbit-ring" aria-hidden="true"></div>
       <div class="fridge-hover" id="fridge-hover" aria-hidden="true"></div>
       <button class="drag-handle" id="drag-handle" aria-label="按住左右拖动旋转冰箱"><svg viewBox="0 0 30 20" aria-hidden="true"><path d="m10 5-5 5 5 5m10-10 5 5-5 5M5 10h20"/></svg><span>移上来，转一转</span></button>
@@ -48,12 +48,13 @@
       <div class="ribbon" aria-hidden="true"><svg viewBox="0 0 1440 200" preserveAspectRatio="none"><defs><path id="ribbon-path" d="M-280 90C130 5 460 188 810 118S1320 15 1720 72"/></defs><use href="#ribbon-path" class="ribbon-band"/><text dy="22"><textPath href="#ribbon-path" id="ribbon-text" startOffset="0">趁新鲜，好好吃。 FRESH KNOWS. 趁新鲜，好好吃。 FRESH KNOWS. 趁新鲜，好好吃。 FRESH KNOWS. </textPath></text></svg></div>
       <div class="chapter-copy left-copy">
         <p class="eyebrow reveal">01 / A LITTLE EFFORT. ALL THE FRESH.</p>
-        <h2 id="open-title" class="reveal">刚买的新鲜，<br><span class="underline">顺手就记好。</span></h2>
+        <h2 id="open-title" class="reveal">打开，放好，<span class="underline">新鲜归位。</span></h2>
         <p class="body-copy reveal">一袋食材、一张小票，或随口一句话。<br>用顺手的方式录入，新鲜都各有位置。</p>
-        <div class="entry-tickets reveal"><a href="#receipt" data-intake-link="photo"><span>01</span><strong>拍食材</strong><small>对着刚买的拍一下</small><b aria-hidden="true">↗</b></a><a href="#receipt" data-intake-link="receipt"><span>02</span><strong>拍小票</strong><small>整袋一起记下来</small><b aria-hidden="true">↗</b></a><a href="#receipt" data-intake-link="voice"><span>03</span><strong>说一句</strong><small>腾不出手也轻松</small><b aria-hidden="true">↗</b></a></div>
+
         <div class="copy-actions reveal"><a class="text-link" href="#receipt">看看，怎么记都轻松 <span aria-hidden="true">↗</span></a></div>
       </div>
-      <div class="quiet-note"><span class="mini-spark">✳</span> 一袋入库，一眼找到。</div><span class="chapter-index" aria-hidden="true">01 — KEEP IT FRESH</span>
+        <div class="entry-tickets"><a href="#receipt" data-intake-link="photo"><span>01</span><strong>拍食材</strong><small>对着刚买的拍一下</small><b aria-hidden="true">↗</b></a><a href="#receipt" data-intake-link="receipt"><span>02</span><strong>拍小票</strong><small>整袋一起记下来</small><b aria-hidden="true">↗</b></a><a href="#receipt" data-intake-link="voice"><span>03</span><strong>说一句</strong><small>腾不出手也轻松</small><b aria-hidden="true">↗</b></a></div>
+      <div class="scene-directions"><span data-intake-step="0" class="active">01 开门</span><i></i><span data-intake-step="1">02 食材归位</span><i></i><span data-intake-step="2">03 推进抽屉</span></div><p class="intake-phase" id="intake-phase" role="status">新鲜就位</p><span class="chapter-index" aria-hidden="true">01 — KEEP IT FRESH</span>
     </section>
 
     <section class="chapter chapter-priority" id="priority" aria-labelledby="priority-title">
