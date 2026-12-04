@@ -10,4 +10,13 @@ export function foodPosition(index,rest,p,narrow=false,fromEdge=false){
   // First align in front of the door aperture; only then move straight back through it.
   return {position:[x+(rest[0]-x)*align,spawn[1]+(rest[1]-spawn[1])*align,spawn[2]+(targetZ-spawn[2])*slide],progress:q};
 }
-export function intakePhase(p){return p<.20?'新鲜就位':p<.78?'打开冰箱':p<1.46?'食材各就各位':p<1.66?'轻轻推进抽屉':'新鲜，记好了'}
+export function intakePhase(p){return p<.20?'新鲜就位':p<.78?'打开冰箱':p<1.46?'新鲜，一样样收好':p<1.66?'轻轻推进抽屉':'新鲜，都收好了'}
+
+// Give the completed fridge a real chapter before any ingredient flies out.
+export function sceneProgress(storyP){
+  if(storyP<=1)return storyP;
+  if(storyP<=2)return 1+(storyP-1)*.70;
+  if(storyP<=3)return 1.70+.30*smooth((storyP-2.70)/.30);
+  return storyP-1;
+}
+export function packedPause(storyP){return smooth((storyP-2)/.18)*(1-smooth((storyP-2.70)/.30))}

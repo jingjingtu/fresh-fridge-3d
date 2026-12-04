@@ -6,7 +6,7 @@ import {gsap} from 'gsap';
 import {ScrollTrigger} from 'gsap/ScrollTrigger';
 import {subscribe,snapshot} from './shared/stock-store.js';
 import {expiryLabel} from './shared/food-core.js';
-import {foodOrder,foodPosition,drawerOffset,intakePhase} from './shared/fridge-choreography.js';
+import {foodOrder,foodPosition,drawerOffset,intakePhase,sceneProgress,packedPause} from './shared/fridge-choreography.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const $=id=>document.getElementById(id);
@@ -19,7 +19,8 @@ const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
 const startTime=performance.now();
 const perf={modelReadyMs:null,initializationMs:null,modelSource:embedded?'embedded':'meshopt',errors:[]};
 const chapters=[...document.querySelectorAll('.chapter')];
-const entryTickets=document.querySelector('.chapter-open .entry-tickets'),sceneDirections=document.querySelector('.scene-directions'),phaseLabel=$('intake-phase'),priorityCopy=document.querySelector('.chapter-priority .chapter-copy');
+const entryTickets=document.querySelector('.chapter-open .entry-tickets'),sceneFeedback=document.querySelector('.scene-feedback'),phaseLabel=$('intake-phase');
+const chapterCopies=chapters.slice(1).map(section=>section.querySelector('.chapter-copy'));
 const links=[...document.querySelectorAll('.chapter-dots a')];
 const motion={p:0}, displayed={p:0};
 const intro={amount:reduced?1:0};
@@ -32,14 +33,15 @@ const desktops=[
 ];
 const mobiles=[
   {x:.60,y:.65,h:.40,yaw:.42,roll:-.075,pitch:.025},
-  {x:.315,y:.755,h:.44,yaw:.08,roll:0,pitch:.01},
-  {x:.43,y:.78,h:.39,yaw:.12,roll:-.025,pitch:0},
-  {x:.63,y:.77,h:.395,yaw:.42,roll:.07,pitch:.01},
+  {x:.315,y:.80,h:.35,yaw:.08,roll:0,pitch:.01},
+  {x:.43,y:.80,h:.33,yaw:.12,roll:-.025,pitch:0},
+  {x:.63,y:.80,h:.33,yaw:.42,roll:.07,pitch:.01},
   {x:.5,y:.74,h:.30,yaw:.035,roll:0,pitch:.015},
 ];
 const colors=['#d8ef71','#f7f6e9','#e4edf3','#deebba','#f7f6e9'].map(c=>new THREE.Color(c));
 let renderer,scene,camera,place,fridge,mainDoor,freezerDoor,spinach,spinRest,halo,innerLight,shadow;
 let foodEntries=[],drawer,drawerRest,introScroll=null;
+let packedLocalBounds,packedFitCache;
 let ready=false,frameId=0,lastTime=0,visible=true,width=innerWidth,height=innerHeight,dragging=false,dragX=0,dragAngle=0,dragVelocity=0;
 let lastDiagnostic=-1;
 let modelHeight=2.30,lastBg='',lastChapter=-1,doorAngle=0,focusAmount=0,frameCount=0,fps=0,fpsStart=0;
@@ -52,6 +54,7 @@ const actual=new THREE.Vector3(),original=new THREE.Vector3();
 function wake(){if(!frameId&&visible&&!document.hidden)frameId=requestAnimationFrame(frame)}
 function resize(){
   width=innerWidth;height=innerHeight;
+  packedFitCache=null;
   if(renderer){renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix()}
   wake();
 }
@@ -60,6 +63,7 @@ function setupScroll(){
     const y=scrollY;let i=0;while(i<chapters.length-2&&y>=chapters[i+1].offsetTop)i++;
     const from=chapters[i].offsetTop,to=chapters[i+1].offsetTop;
     motion.p=clamp(i+(y-from)/Math.max(1,to-from),0,chapters.length-1);
+    if(ready&&!visible){displayed.p=motion.p;applyPose(displayed.p,performance.now()/1000)}
     $('nav').classList.toggle('scrolled',y>60);wake();
   };
   ScrollTrigger.create({trigger:'#story',start:'top top',end:'bottom bottom',onUpdate:updateProgress,onRefresh:updateProgress});
@@ -71,7 +75,10 @@ function setupScroll(){
       if(location.hash!==initialHash)return;
       const target=document.getElementById(decodeURIComponent(initialHash.slice(1)));
       if(!target)return;
-      ScrollTrigger.refresh();target.scrollIntoView({behavior:'instant',block:'start'});ScrollTrigger.update();wake();
+      ScrollTrigger.refresh();
+      if(target.classList.contains('chapter'))window.scrollTo({top:target.offsetTop+(target.id==='packed'?target.offsetHeight*.42:0),behavior:'instant'});
+      else target.scrollIntoView({behavior:'instant',block:'start'});
+      ScrollTrigger.update();wake();
     };
     const afterLoad=()=>document.fonts.load('900 24px "MiSans Heavy"').catch(()=>{}).then(()=>requestAnimationFrame(restoreAnchor));
     if(document.readyState==='complete')afterLoad();else window.addEventListener('load',afterLoad,{once:true});
@@ -85,7 +92,12 @@ function setupScroll(){
   window.addEventListener('scroll',wake,{passive:true});
   window.addEventListener('resize',()=>{resize();ScrollTrigger.refresh()},{passive:true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frameId);frameId=0}else{lastTime=0;wake()}});
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;$('render-stage').style.visibility=visible?'visible':'hidden';if(visible)wake();else{cancelAnimationFrame(frameId);frameId=0}},{threshold:0}).observe($('story'));
+  new IntersectionObserver(([entry])=>{
+    visible=entry.isIntersecting;
+    if(ready){displayed.p=motion.p;applyPose(displayed.p,performance.now()/1000);if(visible)renderer.render(scene,camera)}
+    $('render-stage').style.visibility=visible?'visible':'hidden';
+    if(visible)wake();else{cancelAnimationFrame(frameId);frameId=0}
+  },{threshold:0}).observe($('story'));
 }
 
 async function init3D(){
@@ -133,6 +145,9 @@ async function init3D(){
     const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3());
     modelHeight=bounds.max.y-bounds.min.y;
     model.position.set(0,-center.y,0);place.add(model);
+    mainDoor.rotation.y=maxAngle;freezerDoor.rotation.y=maxAngle;scene.updateMatrixWorld(true);
+    packedLocalBounds=new THREE.Box3().setFromObject(model);
+    mainDoor.rotation.y=0;freezerDoor.rotation.y=0;scene.updateMatrixWorld(true);
     innerLight=new THREE.PointLight('#ffe6b3',.4,1.5,2);innerLight.position.set(0,1.56,.03);fridge.add(innerLight);
     halo=new THREE.Mesh(new THREE.RingGeometry(.165,.171,72),new THREE.MeshBasicMaterial({color:'#d9ef71',side:THREE.DoubleSide,transparent:true,opacity:.8,depthWrite:false}));
     halo.position.set(0,.095,-.08);halo.visible=false;spinach.add(halo);
@@ -161,8 +176,52 @@ function getPose(p){
   if(width<900&&height<760){result.h*=.78;result.y+=.04}
   return result;
 }
-function applyPose(p,t){
-  const pose=getPose(p),vh=2*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*cameraDistance,vw=vh*camera.aspect;
+function fitPackedPose(template,vh,vw){
+  const top=$('nav').getBoundingClientRect().height+24;
+  const bottom=height-(width<900?46:52)-document.querySelector('.packed-copy').getBoundingClientRect().height-32;
+  const key=[width,height,top,bottom].join(':');
+  if(packedFitCache?.key===key)return packedFitCache.pose;
+  const pose={...template},rotation=new THREE.Quaternion().setFromEuler(new THREE.Euler(pose.pitch,pose.yaw,pose.roll));
+  camera.updateMatrixWorld(true);let projected;
+  const project=()=>{
+    const scale=pose.h*vh/modelHeight;
+    const matrix=new THREE.Matrix4().compose(new THREE.Vector3((pose.x-.5)*vw,-(pose.y-.5)*vh,0),rotation,new THREE.Vector3(scale,scale,scale));
+    const box=packedLocalBounds.clone().applyMatrix4(matrix);let left=Infinity,right=-Infinity,upper=Infinity,lower=-Infinity;
+    for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+      const point=new THREE.Vector3(x,y,z).project(camera),sx=(point.x*.5+.5)*width,sy=(-point.y*.5+.5)*height;
+      left=Math.min(left,sx);right=Math.max(right,sx);upper=Math.min(upper,sy);lower=Math.max(lower,sy);
+    }
+    return {left,right,top:upper,bottom:lower,width:right-left,height:lower-upper};
+  };
+  for(let i=0;i<4;i++){
+    projected=project();const ratio=Math.min(1,(width-48)/projected.width,Math.max(80,bottom-top)/projected.height);
+    if(ratio<1)pose.h*=ratio*.98;
+    projected=project();pose.x+=(width*.5-(projected.left+projected.right)*.5)/width;pose.y+=((top+bottom)*.5-(projected.top+projected.bottom)*.5)/height;
+  }
+  packedFitCache={key,pose,bounds:project(),available:{top,bottom,left:24,right:width-24}};
+  return pose;
+}
+function applyPose(storyP,t){
+  const p=sceneProgress(storyP),pose=getPose(p),vh=2*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*cameraDistance,vw=vh*camera.aspect;
+  const pause=packedPause(storyP);let packed=width<900?{x:.30,y:.46,h:.42,yaw:.10,roll:0,pitch:.01}:{x:.42,y:.43,h:.62,yaw:.10,roll:0,pitch:.02};
+  if(width<900&&height<760){packed.h*=.78;packed.y+=.04}
+  if(pause>0)packed=fitPackedPose(packed,vh,vw);
+  for(const key of Object.keys(packed))pose[key]=THREE.MathUtils.lerp(pose[key],packed[key],pause);
+  if(width<900&&height<700&&storyP<.40){
+    const amount=1-smooth((storyP-.10)/.30),top=document.querySelector('.hero-description').getBoundingClientRect().bottom+18,bottom=$('play-intro').getBoundingClientRect().top-16;
+    pose.h=THREE.MathUtils.lerp(pose.h,Math.max(.10,(bottom-top)/height*.78),amount);
+    pose.y=THREE.MathUtils.lerp(pose.y,(top+bottom)*.5/height,amount);
+  }
+  if(width<900){
+    let reserve=0;
+    chapterCopies.forEach((copy,index)=>{
+      if(copy.closest('.chapter-packed,.chapter-handoff'))return;
+      const enter=smooth((storyP-(index+1-.20))/.15);if(!enter)return;
+      const bottom=copy.getBoundingClientRect().bottom+24;
+      reserve=Math.max(reserve,Math.max(0,bottom/height-(pose.y-pose.h*.5))*enter);
+    });
+    pose.y+=reserve;
+  }
   // The last pose belongs to a real, scrolling frame in the document.
   // It leaves with that frame, never behind a new section's opaque layer.
   const dock=smooth((p-3.12)/.88);
@@ -196,15 +255,17 @@ function applyPose(p,t){
   const bg='#'+backgroundColor.getHexString();
   const phaseText=intakePhase(p);if(phaseLabel.textContent!==phaseText)phaseLabel.textContent=phaseText;
   const controlsOpacity=smooth((p-.65)/.25)*(1-smooth((p-1.66)/.20));
-  for(const element of [entryTickets,sceneDirections]){element.style.opacity=String(controlsOpacity);element.inert=controlsOpacity<.01;element.setAttribute('aria-hidden',String(controlsOpacity<.01))}
+  for(const element of [entryTickets,sceneFeedback]){element.style.opacity=String(controlsOpacity);element.inert=controlsOpacity<.01;element.setAttribute('aria-hidden',String(controlsOpacity<.01))}
   entryTickets.style.pointerEvents=controlsOpacity>.9?'auto':'none';
-  phaseLabel.style.opacity=String(smooth((p-1.10)/.20)*(1-smooth((p-1.74)/.16)));
   document.querySelectorAll('[data-intake-step]').forEach((step,i)=>step.classList.toggle('active',i===(p<.78?0:p<1.46?1:2)));
   const priorityOpacity=smooth((p-1.94)/.075);
-  priorityCopy.style.opacity=String(priorityOpacity);
-  priorityCopy.style.pointerEvents=priorityOpacity>.9?'auto':'none';
+  chapterCopies.forEach((copy,index)=>{
+    const amount=copy.closest('.chapter-packed')?smooth((storyP-2.18)/.12)*(1-smooth((storyP-2.70)/.06)):
+      width<900?smooth((storyP-(index+1-.02))/.02):(copy.closest('.chapter-priority')?priorityOpacity:1);
+    copy.style.opacity=String(amount);copy.style.pointerEvents=amount>.9?'auto':'none';copy.inert=amount<.01;
+  });
   if(bg!==lastBg){$('stage').style.backgroundColor=bg;document.body.style.backgroundColor=bg;lastBg=bg}
-  const chapter=Math.min(chapters.length-1,Math.round(p));
+  const chapter=Math.min(chapters.length-1,Math.round(storyP));
   if(chapter!==lastChapter){links.forEach((l,i)=>l.classList.toggle('current',i===chapter));lastChapter=chapter}
   $('drag-handle').style.opacity=String(1-smooth(p/.4));$('drag-handle').style.pointerEvents=p<.4?'auto':'none';
   $('fridge-hover').style.pointerEvents=p<.22?'auto':'none';
@@ -242,10 +303,21 @@ function frame(ms){
 }
 
 function stopIntro(){introScroll?.kill();introScroll=null}
+document.querySelectorAll('a[href^="#"]').forEach(link=>{
+  const href=link.getAttribute('href'),section=$(href.slice(1));if(!section?.classList.contains('chapter'))return;
+  link.addEventListener('click',e=>{
+    e.preventDefault();stopIntro();if(location.hash!==href)history.pushState(null,'',href);
+    window.scrollTo({top:section.offsetTop+(section.id==='packed'?section.offsetHeight*.42:0),behavior:reduced?'instant':'smooth'});
+  });
+});
 $('play-intro').addEventListener('click',()=>{
-  stopIntro();const target=chapters[1].offsetTop+chapters[1].offsetHeight*.67;
+  stopIntro();const packedChapter=$('packed'),target=packedChapter.offsetTop+packedChapter.offsetHeight*.42;
   if(reduced){window.scrollTo({top:target,behavior:'instant'});return}
-  const proxy={y:scrollY};introScroll=gsap.to(proxy,{y:target,duration:7.8,ease:'power1.inOut',onUpdate:()=>window.scrollTo({top:proxy.y,behavior:'instant'}),onComplete:()=>{introScroll=null}});
+  const proxy={y:scrollY},scroll=()=>window.scrollTo({top:proxy.y,behavior:'instant'});
+  introScroll=gsap.timeline({onComplete:()=>{introScroll=null}})
+    .to(proxy,{y:packedChapter.offsetTop,duration:8.8,ease:'power1.inOut',onUpdate:scroll})
+    .to(proxy,{y:target,duration:1.8,ease:'power1.inOut',onUpdate:scroll})
+    .to({},{duration:2.8});
 });
 for(const event of ['wheel','touchstart'])window.addEventListener(event,stopIntro,{passive:true});
 window.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End','Escape',' '].includes(e.key))stopIntro()});
@@ -284,7 +356,7 @@ function selectIntake(mode,focus=false){
   document.querySelectorAll('[data-intake]').forEach(tab=>{const active=tab.dataset.intake===mode;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;if(active&&focus)tab.focus()});
   const preview=$('intake-preview');preview.dataset.mode=mode;preview.setAttribute('aria-labelledby','tab-'+mode);
   $('intake-source').innerHTML=data.source.replace(/\/app\/assets\/([a-zA-Z0-9_.-]+)/g,(_,name)=>homeAssets[name]||siteBase+'app/assets/'+name);
-  $('intake-result-label').textContent=data.label;$('intake-result-title').textContent=data.title;
+  $('intake-result-label').textContent=data.label;$('intake-result-title').innerHTML='<span>'+data.title.replace('，','，</span><span>')+'</span>';
   $('intake-result-items').innerHTML=data.rows.map(([name,qty])=>`<li><span>${name}</span><strong>${qty}</strong></li>`).join('');
   $('intake-result-note').textContent=data.note;$('intake-try').innerHTML=data.cta+' <span aria-hidden="true">↗</span>';$('intake-try').dataset.appEntry=mode;
 }
@@ -318,7 +390,7 @@ $('load-app').onclick=loadApp;
 if(embeddedApp){$('standalone-app').href='#app-showcase';$('standalone-app').removeAttribute('target');$('standalone-app').textContent='在下方体验 App ↓'}
 new IntersectionObserver((entries,observer)=>{if(entries.some(e=>e.isIntersecting)){loadApp();observer.disconnect()}},{rootMargin:'250px'}).observe($('app-showcase'));
 
-window.freshHome={inspect(){return{ready,scroll:scrollY,progress:displayed.p,targetProgress:motion.p,doorAngle:THREE.MathUtils.radToDeg(doorAngle),focus:focusAmount,mainPivot:mainDoor?.position.toArray(),freezerPivot:freezerDoor?.position.toArray(),spinach:spinach?.position.toArray(),spinachRest:spinRest?.toArray(),modelHeight,placeScale:place?.scale.toArray(),rootPosition:place?.position.toArray(),drawer:drawer?.position.toArray(),foodIntake:foodEntries.map(e=>({name:e.node.name,position:e.node.position.toArray(),scale:e.node.scale.toArray()})),rootRotation:place?.rotation.toArray(),hover:{...hover},appStarted,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,fps,viewport:[width,height],demo:{...demo},performance:{...perf},errors:[...perf.errors]}}};
+window.freshHome={inspect(){return{ready,scroll:scrollY,progress:displayed.p,sceneProgress:sceneProgress(displayed.p),packedPause:packedPause(displayed.p),packedBounds:packedFitCache?.bounds,packedAvailable:packedFitCache?.available,targetProgress:motion.p,doorAngle:THREE.MathUtils.radToDeg(doorAngle),focus:focusAmount,mainPivot:mainDoor?.position.toArray(),freezerPivot:freezerDoor?.position.toArray(),spinach:spinach?.position.toArray(),spinachRest:spinRest?.toArray(),modelHeight,placeScale:place?.scale.toArray(),rootPosition:place?.position.toArray(),drawer:drawer?.position.toArray(),foodIntake:foodEntries.map(e=>({name:e.node.name,position:e.node.position.toArray(),scale:e.node.scale.toArray()})),rootRotation:place?.rotation.toArray(),hover:{...hover},appStarted,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,fps,viewport:[width,height],demo:{...demo},performance:{...perf},errors:[...perf.errors]}}};
 setupScroll();
 // The complete HTML and CSS paint immediately. Three.js decoding never blocks the page shell.
 requestAnimationFrame(()=>setTimeout(init3D,0));

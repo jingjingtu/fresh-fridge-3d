@@ -18,3 +18,84 @@
 
 /* All three ways of recording are visible, including outside the composer. */
 .entry-choices{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:5px 0 20px}.entry-choices button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:85px;border:1px solid #dbe4d3;background:#f6f8eb;border-radius:17px;font-size:13px;color:#49673d}.entry-choices button:nth-child(2){background:#eaf0d8;border-color:#ccd9b8}.entry-choices .icon{width:24px;height:24px;stroke-width:1.5}.entry-choices button:hover{background:#dfeccf}.voice-prompt{text-align:center;margin:18px 0 14px}.voice-status{font-size:13px;line-height:1.7;color:#788770;text-align:center;min-height:44px;margin:0 0 18px}.photo-sheet-actions{display:grid;gap:10px;margin-top:20px}.photo-disclosure{font-size:11px;margin-top:16px;text-align:center;line-height:1.7}.sample-photo-stage .selected-photo{width:100%;height:100%;object-fit:contain;border-radius:24px}.uploaded-food-photo{display:block;width:100%;max-height:180px;object-fit:contain;border-radius:12px}.voice-demo-wave.is-listening i{animation:voice-listen .75s ease-in-out infinite alternate}.voice-demo-wave.is-listening i:nth-child(2n){animation-delay:-.25s}.voice-demo-wave.is-listening i:nth-child(3n){animation-delay:-.5s}@keyframes voice-listen{to{transform:scaleY(.35);opacity:.45}}
+
+/* Keep long sheets readable and their close/confirm controls reachable. */
+.sheet{overscroll-behavior:contain;scrollbar-width:thin;scroll-padding-block:84px 100px}
+.sheet-head{position:sticky;top:0;z-index:5;margin:0 -23px 16px;padding:12px 23px;background:#f7f9f4;border-bottom:1px solid #d2d9c8}
+.sheet-head h2{font-size:23px;line-height:1.35;min-width:0}
+.sheet-head .round-btn{flex-shrink:0;min-width:44px;min-height:44px}
+.receipt-host{container-type:inline-size;min-width:0}
+.receipt-host .receipt-eyebrow{display:none}
+.receipt-host.receipt-flow h2{font-size:21px;line-height:1.4;margin-bottom:10px}
+.receipt-host .receipt-intro{margin-bottom:16px!important}
+.receipt-host .receipt-fields{grid-template-columns:minmax(0,1.5fr) minmax(0,.7fr) minmax(0,.65fr)}
+.receipt-host .receipt-date-fields{grid-template-columns:minmax(0,1fr) minmax(80px,.6fr)}
+.receipt-host .receipt-buttons{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:8px;position:sticky;bottom:-1px;z-index:4;padding:12px 0 6px;background:#f7f9f4;border-top:1px solid #d2d9c8;box-shadow:0 -10px 12px #f7f9f4}
+.receipt-host .receipt-primary,.receipt-host .receipt-secondary{min-height:48px;font-size:14px;padding:10px}
+.receipt-host .receipt-buttons::after{content:"";position:absolute;top:100%;left:0;right:0;height:40px;background:#f7f9f4}
+.receipt-host .receipt-edit-row input,.receipt-host .receipt-edit-row select{scroll-margin-block:88px 100px}
+.receipt-host .receipt-help,.receipt-host .receipt-boundary,.receipt-host .receipt-count-note{font-size:12px!important}
+.notify-title{display:grid;grid-template-columns:30px minmax(0,1fr) auto;column-gap:8px;row-gap:2px}
+.notify-title h2{font-size:22px;line-height:1.4;letter-spacing:-.03em}
+.notify-title .timed{grid-column:2 / 4;margin:0;font-size:11px}
+.due-row .food-copy{min-width:0}
+.due-row .food-copy strong{overflow-wrap:anywhere}
+.due-row .food-copy small{display:flex;flex-wrap:wrap;gap:2px 8px;line-height:1.5}
+.due-quantity{white-space:nowrap;font-size:12px;font-weight:400;color:#65745c}
+.due-countdown{white-space:nowrap;font-size:13px}
+.reminder-center{padding:14px 20px;min-height:0}
+.notification{display:flex;flex-direction:column;max-height:100%;min-height:0;overflow:hidden}
+.notify-title{flex-shrink:0;margin-bottom:12px}
+.notification .due-list{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.notification>.primary-btn{flex-shrink:0;margin-top:12px;min-height:44px}
+.notification>.quiet-card,.notification>.empty{overflow-y:auto;min-height:0}
+@container(max-width:310px){
+  .receipt-host .receipt-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .receipt-host .receipt-fields>label:first-child{grid-column:1 / -1}
+  .receipt-host .receipt-summary{display:grid;grid-template-columns:1fr;gap:8px}
+  .receipt-host .receipt-purchase{display:grid;grid-template-columns:76px minmax(0,1fr);white-space:normal}
+  .receipt-host .receipt-purchase input{width:100%;font-size:16px;min-height:44px}
+}
+@media(max-width:680px){
+  .studio,.device-grid{min-height:100dvh}
+  .device-space{height:100dvh}
+  .sheet{padding-bottom:max(20px,env(safe-area-inset-bottom,20px));max-height:calc(100% - 16px)}
+  .composer input,.field-row input[type=date],.reminder-settings input{font-size:16px}
+}
+@media(max-width:680px) and (max-height:700px){
+  .lock-top{padding-top:14px}
+  .lock-top>.icon{margin-bottom:8px}
+  .lock-time{font-size:62px;margin-top:0}
+  .lock-footer{padding-bottom:max(20px,env(safe-area-inset-bottom,20px))}
+}
+@media(max-width:680px) and (max-height:500px){
+  .lock-top,.lock-footer p{display:none}
+  .lock-footer{padding:8px 20px}
+  .reminder-center{padding:8px 20px}
+}
+
+/* Embedded desktop demos focus one readable phone; standalone/mobile stay familiar. */
+@media(min-width:980px){
+  .presentation-view{--device-scale:1.18}
+  .presentation-view .studio-head,.presentation-view .secondary-device{display:none}
+  .presentation-view .device-grid{min-height:100dvh;padding:16px;align-items:flex-start}
+  .presentation-view .device-space{width:calc(426px * var(--device-scale));height:calc(100dvh - 32px)}
+  .presentation-view .device{height:calc((100dvh - 32px) / var(--device-scale))}
+  .presentation-view .screen{height:100%}
+  .presentation-view .head-title,.presentation-view .sheet-head h2{font-size:26px}
+  .presentation-view .food-copy strong{font-size:20px}
+  .presentation-view .food-copy small,.presentation-view .expiry{font-size:18px}
+  .presentation-view .receipt-host .receipt-fields label,.presentation-view .receipt-host .receipt-date-fields label{font-size:16px}
+  .presentation-view .receipt-host .receipt-field-label{min-height:28px}
+  .presentation-view .receipt-host .receipt-date-fields small{font-size:14px}
+  .presentation-view .receipt-host input,.presentation-view .receipt-host select{font-size:20px}
+  .presentation-view .receipt-host .receipt-purchase input{width:190px;font-size:18px;min-height:44px}
+  .presentation-view .receipt-host .receipt-date-fields{grid-template-columns:minmax(0,1.7fr) minmax(90px,.9fr)}
+  .presentation-view .receipt-host input[type=date]{font-size:18px}
+  .presentation-view .receipt-host .receipt-intro{font-size:17px!important}
+  .presentation-view .receipt-host .receipt-primary,.presentation-view .receipt-host .receipt-secondary{font-size:17px}
+  .presentation-view .receipt-host .receipt-row-heading>label,.presentation-view .receipt-host .receipt-remove{font-size:15px}
+  .presentation-view .due-quantity{font-size:16px}
+  .presentation-view .due-countdown{font-size:18px}
+}
+@media(min-width:1400px){.presentation-view{--device-scale:1.35}}

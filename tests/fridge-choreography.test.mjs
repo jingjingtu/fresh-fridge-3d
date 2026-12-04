@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {foodPosition,drawerOffset} from '../landing/shared/fridge-choreography.js';
+import {foodPosition,drawerOffset,sceneProgress,packedPause} from '../landing/shared/fridge-choreography.js';
 const rests=[[-.25,1.411,-.065],[.28,1.41,-.08],[-.28,1.058,-.035],[.27,1.057,-.04],[-.28,.616,-.065],[.28,.616,-.07],[-.24,.415,-.04]];
 test('incoming food aligns outside the cabinet before crossing the door opening',()=>{
  for(const narrow of [false,true])for(const fromEdge of [false,true])for(let p=0;p<=4;p+=.0025)rests.forEach((rest,index)=>{
@@ -20,4 +20,19 @@ test('the clean hero keeps incoming food off-stage and returns to the same final
    const first=foodPosition(index,rest,0,narrow,true);assert.equal(first.progress,0);assert.ok(first.position[0]>=3.4);
    assert.deepEqual(foodPosition(index,rest,1.7,narrow,true).position,rest);
  });
+});
+
+test('completed fridge holds still for over half a chapter before anything flies out',()=>{
+ for(let storyP=2.18;storyP<=2.70;storyP+=.005){
+   const p=sceneProgress(storyP);assert.equal(p,1.70);assert.ok(p<1.73,'focus flight must not start during the hold');
+   assert.ok(Math.abs(packedPause(storyP)-1)<1e-10);assert.equal(drawerOffset(p),0);
+   rests.forEach((rest,index)=>assert.deepEqual(foodPosition(index,rest,p,false,true).position,rest));
+ }
+ assert.equal(sceneProgress(5),4);
+});
+
+test('the additional pause remains continuous and reversible across every boundary',()=>{
+ let previous=0;
+ for(let storyP=0;storyP<=5;storyP+=.001){const p=sceneProgress(storyP);assert.ok(p>=previous-1e-12);assert.ok(p-previous<.002);previous=p}
+ for(const boundary of [1,2,2.18,2.70,3])assert.ok(Math.abs(sceneProgress(boundary-.000001)-sceneProgress(boundary+.000001))<.000004);
 });

@@ -2,3 +2,17 @@
 @media(max-width:480px){.receipt-flow h2{font-size:26px}.receipt-start{gap:18px;grid-template-columns:.75fr 1fr}.receipt-count{font-size:46px}.receipt-count small{font-size:10px;margin:10px 0 14px}.receipt-primary,.receipt-secondary{font-size:12px;padding:11px 13px;min-height:45px}.receipt-help{font-size:9px!important}.receipt-fields{grid-template-columns:1.5fr .8fr .7fr;gap:7px}.receipt-fields input,.receipt-date-fields input,.receipt-date-fields select{font-size:13px;padding:9px 8px}.receipt-summary{font-size:10px}}
 
 .receipt-purchase{display:flex;align-items:center;gap:8px;white-space:nowrap}.receipt-purchase input{width:135px;max-width:100%;min-height:36px;border:1px solid #d6ddcb;border-radius:8px;background:#fffdf4;color:#244b36;font:inherit;font-size:12px;padding:5px 7px}.receipt-summary{flex-wrap:wrap;gap:12px}.receipt-purchase input:focus-visible{outline:2px solid #d96d42;outline-offset:2px}
+
+/* A label and its status share a real line, including in narrow phone frames. */
+.receipt-fields{grid-template-columns:minmax(0,1.8fr) minmax(0,.85fr) minmax(0,.7fr)}
+.receipt-date-fields{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.receipt-fields label,.receipt-date-fields label{min-width:0;font-size:12px;line-height:1.5;gap:8px}
+.receipt-field-label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;min-height:20px}
+.receipt-date-fields small{position:static;font-size:10px;white-space:nowrap;line-height:1.8}
+.receipt-fields input,.receipt-date-fields input,.receipt-date-fields select{font-size:16px;min-height:48px;max-width:100%}
+.receipt-date-fields input::-webkit-date-and-time-value{min-height:1.5em;text-align:left}
+.receipt-row-heading{min-height:44px;gap:12px;margin-bottom:8px}
+.receipt-row-heading>label{min-height:44px;font-size:12px;min-width:0}
+.receipt-row-heading input{width:17px;height:17px;accent-color:#52764d;flex-shrink:0}
+.receipt-remove{min-height:44px;font-size:12px}
+.receipt-summary,.receipt-purchase{min-width:0}

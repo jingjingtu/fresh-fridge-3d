@@ -92,7 +92,7 @@ const asset=name=>appAssets[name]||'assets/'+name;
       <div class="composer-wrap"><form class="composer" aria-label="食材输入">${button('photo','拍照添加食材','',icon('camera'))}<input name="message" aria-label="输入食材和数量" placeholder="买了什么？顺手说说…" autocomplete="off" enterkeyhint="send" value="${esc(p.input)}"><button type="button" data-action="${p.input.trim()?'send':'voice'}" class="${p.input.trim()?'send-btn':'voice-btn'}" aria-label="${p.input.trim()?'发送':'语音输入'}">${icon(p.input.trim()?'send':'mic')}</button>${button('common','常用食材','',icon('circlePlus'))}</form></div>`;}
   function reminder(p){
     const list=due();
-    return `<div class="lock-top">${icon('lock')}<div class="lock-date">${new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'}).format(new Date())}</div><div class="lock-time">${esc(readState().settings.reminderTime)}</div></div><div class="reminder-center"><section class="notification" aria-label="临期提醒"><div class="notify-title">${mark()}<h2>到期提醒</h2><span class="count">${list.length} 项</span><span class="timed">每天汇总</span></div>${p.reminderQuiet?`<div class="quiet-card">${icon('check')}<strong>本次提醒已收起</strong><p>食材仍在清单中，数量没有变化。</p>${button('show-reminder','再次查看','secondary-btn')}</div>`:`<div class="due-list">${list.map(r=>`<div class="due-row">${art(r.kind)}<span class="food-copy"><strong>${esc(foodName(r))}</strong><small>${r.qty} ${esc(r.unit)} · ${timeLabel(r)}</small></span>${button('finish','标记'+foodName(r)+'吃完了','finish-btn',icon('check')+' 吃完了',`data-id="${r.id}"`)}</div>`).join('')||`<div class="empty">${icon('leaf')}<strong>都好好吃掉了</strong>目前没有临期食材</div>`}</div>${button('ack','我知道了','primary-btn')}`}</section></div><div class="lock-footer">${button('home','返回冰箱','unlock',icon('fridge')+' 返回冰箱')}<p>提醒样式预览 · 未发送系统通知</p></div>`;
+    return `<div class="lock-top">${icon('lock')}<div class="lock-date">${new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'}).format(new Date())}</div><div class="lock-time">${esc(readState().settings.reminderTime)}</div></div><div class="reminder-center"><section class="notification" aria-label="临期提醒"><div class="notify-title">${mark()}<h2>到期提醒</h2><span class="count">${list.length} 项</span><span class="timed">每天汇总</span></div>${p.reminderQuiet?`<div class="quiet-card">${icon('check')}<strong>本次提醒已收起</strong><p>食材仍在清单中，数量没有变化。</p>${button('show-reminder','再次查看','secondary-btn')}</div>`:`<div class="due-list">${list.map(r=>`<div class="due-row">${art(r.kind)}<span class="food-copy"><strong>${esc(foodName(r))}</strong><small><span class="due-quantity">${r.qty} ${esc(r.unit)}</span><span class="due-countdown">${timeLabel(r)}</span></small></span>${button('finish','标记'+foodName(r)+'吃完了','finish-btn',icon('check')+' 吃完了',`data-id="${r.id}"`)}</div>`).join('')||`<div class="empty">${icon('leaf')}<strong>都好好吃掉了</strong>目前没有临期食材</div>`}</div>${button('ack','我知道了','primary-btn')}`}</section></div><div class="lock-footer">${button('home','返回冰箱','unlock',icon('fridge')+' 返回冰箱')}<p>提醒样式预览 · 未发送系统通知</p></div>`;
   }
   function sheet(p){
     if(!p.sheet)return '';
@@ -210,6 +210,20 @@ const asset=name=>appAssets[name]||'assets/'+name;
     if(file.size>8*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){toast(p,'请选择 8MB 以内的 JPG、PNG 或 WebP 照片。');return;}
     releasePhoto(p);p.photoURL=URL.createObjectURL(file);paint(p);
   });
+  document.addEventListener('focusin',e=>{
+    if(!e.target.matches('.receipt-edit-row input:not([type=checkbox]),.receipt-edit-row select'))return;
+    const field=e.target;
+    requestAnimationFrame(()=>{
+      const sheet=field.closest('.sheet');if(!sheet||!field.isConnected)return;
+      const head=$('.sheet-head',sheet),actions=$('.receipt-buttons',sheet);if(!actions)return;
+      const rect=field.getBoundingClientRect(),bounds=sheet.getBoundingClientRect();
+      const top=head.getBoundingClientRect().bottom+12,bottom=actions.getBoundingClientRect().top-12;
+      if(rect.top<top||rect.bottom>bottom){
+        const scale=bounds.height/sheet.offsetHeight;
+        sheet.scrollTop+=((rect.top+rect.bottom-top-bottom)/2)/scale;
+      }
+    });
+  });
   document.addEventListener('input',e=>{
     if(e.target.name!=='message')return;const p=panels[e.target.closest('.device').id];p.input=e.target.value;
     const b=$('[data-action=voice],[data-action=send]',e.target.form),has=p.input.trim().length>0;
@@ -238,7 +252,9 @@ const asset=name=>appAssets[name]||'assets/'+name;
   $('#reset-demo').onclick=()=>openSheet(panels.primary,'reset');
   $('.studio-brand').onclick=e=>{e.preventDefault();go(panels.primary,'home');};
   addEventListener('resize',resize);
-  if(new URLSearchParams(location.search).get('view')==='single')$('#overview-toggle').click();
+  const presentation=parent!==window||new URLSearchParams(location.search).get('presentation')==='1';
+  if(presentation)document.body.classList.add('presentation-view');
+  if(presentation||new URLSearchParams(location.search).get('view')==='single')$('#overview-toggle').click();
   const start=new URLSearchParams(location.search).get('screen');if(views[start])panels.primary.page=start;
   subscribe(s=>{records=s.records;queueMicrotask(paintAll)});
   addEventListener('message',event=>{if(event.source===parent&&event.data?.type==='fresh-app-navigate'&&views[event.data.page]&&(event.origin===location.origin||typeof __OFFLINE_DEMO__!=='undefined'&&__OFFLINE_DEMO__)){go(panels.primary,event.data.page);if(['photo','receipt','voice'].includes(event.data.entry))openSheet(panels.primary,event.data.entry)}});
