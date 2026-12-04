@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { gsap } from 'gsap';
+import { MeshoptDecoder } from 'meshoptimizer/decoder';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -113,8 +114,9 @@ function resize() {
 
 async function loadModel() {
   try {
-    const gltf = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}models/fresh-fridge.glb`, e => {
-      if (e.total) $('load-progress').style.width = `${Math.round(e.loaded / e.total * 100)}%`;
+    const modelFile = typeof __VIEWER_MODEL_FILE__ !== 'undefined' ? __VIEWER_MODEL_FILE__ : 'fresh-fridge.glb';
+    const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${import.meta.env.BASE_URL}models/${modelFile}`, e => {
+      if (e.total) $('load-progress').style.width = `${Math.min(100,Math.round(e.loaded / e.total * 100))}%`;
     });
     root = gltf.scene; scene.add(root);
     mainDoor = root.getObjectByName('Door_Main_Pivot');

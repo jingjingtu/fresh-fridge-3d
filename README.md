@@ -39,7 +39,7 @@ npm run build:pages
 node scripts/check-pages-build.mjs
 ```
 
-推送到 `main` 后，GitHub Actions 自动测试、构建并发布 GitHub Pages。发布目录为 `landing/site/`；它在构建时生成，未把依赖、运行工具或本机缓存提交到仓库。`model/` 同时发布本机 4186 的原独立查看器与原始 GLB，首页和 App 地址不变。
+推送到 `main` 后，GitHub Actions 自动测试、构建并发布 GitHub Pages。发布目录为 `landing/site/`；它在构建时生成，未把依赖、运行工具或本机缓存提交到仓库。`model/` 同时发布本机 4186 的原独立查看器，加载保留完整网格的无损 Meshopt 副本，并提供原始 GLB 下载；首页和 App 地址不变。
 
 ## 文件
 

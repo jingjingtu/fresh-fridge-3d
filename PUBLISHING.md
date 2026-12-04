@@ -6,7 +6,7 @@
 
 `npm run build:pages` 生成 `landing/site/`，以 `/fresh-fridge-3d/` 为资源基础路径。模型、字体、App、下载入口、分享图与 OCR Worker 都从同一个项目路径加载。
 
-同时构建 `/fresh-fridge-3d/model/`，发布本机 4186 的独立三维查看器。该页使用原始未压缩 GLB，材质、铰链和交互保持一致；所有脚本、样式、图标和模型下载地址均带独立子路径。原始 GLB 和可编辑 `.blend` 已保存在 GitHub 仓库。构建检查会逐字节比对发布 GLB 与原文件。
+同时构建 `/fresh-fridge-3d/model/`，发布本机 4186 的独立三维查看器。预览加载无损 Meshopt 副本，原始 GLB 另供下载。没有简化网格、量化或有损过滤；构建会解压后逐项验证顶点属性、三角面数量与朝向、节点变换，保持原始几何精度、材质、铰链和交互。所有脚本、样式、图标和模型下载地址均带独立子路径。原始 GLB 和可编辑 `.blend` 已保存在 GitHub 仓库，发布下载文件与原文件逐字节比对。
 
 `.github/workflows/pages.yml` 在 `main` 更新后自动运行：依赖安装 → 日期/小票/库存测试 → 构建 → 资源路径检查 → 发布。GitHub Pages 使用 GitHub Actions 作为构建来源。
 

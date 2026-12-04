@@ -16,6 +16,9 @@ for(const [,url] of viewer.matchAll(/(?:href|src)="(\/[^"\s]+)"/g)){
 }
 assert.ok(viewer.includes(base+'model/models/fresh-fridge.glb'));
 const viewerScript=viewer.match(/<script[^>]+src="([^"]+)"/)[1];
-assert.ok((await fs.readFile(path.join(root,viewerScript.slice(base.length)),'utf8')).includes(base+'model/models/fresh-fridge.glb'));
+const viewerJS=await fs.readFile(path.join(root,viewerScript.slice(base.length)),'utf8');
+assert.ok(viewerJS.includes(base+'model/models/'));
+assert.ok(viewerJS.includes('fresh-fridge.preview.glb'));
+await fs.access(path.join(root,'model/models/fresh-fridge.preview.glb'));
 assert.ok((await fs.readFile(path.join(root,'model/models/fresh-fridge.glb'))).equals(await fs.readFile('public/models/fresh-fridge.glb')),'Published studio model differs from original GLB');
 console.log('Pages build: homepage, original model preview, based assets, App, downloads, OCR and share metadata verified.');
