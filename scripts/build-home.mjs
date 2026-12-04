@@ -50,11 +50,11 @@ const makeHTML=(script,online)=>originalHTML.replaceAll('__SITE_URL__',siteURL)
  .replace(/<link rel="stylesheet"[^>]+>/,()=>'<style>'+(online?cssOnline:cssOffline)+'</style>')
  .replace('/favicon.svg',()=>iconData)
  .replace('<script type="module" src="/landing/main.js"></script>',()=>script)
- .replace('src="/app/assets/sample-receipt.png"',()=>`src="${online?url('app/assets/sample-receipt.png'):assetMap['sample-receipt.png']}"`)
+ .replace(/src="\/app\/assets\/([^"]+)"/g,(_,name)=>`src="${online?url('app/assets/'+name):assetMap[name]}"`)
  .replace('</head>',()=>(online?`<link rel="preload" href="${url('assets/'+modelName)}" as="fetch" crossorigin><link rel="preload" href="${url('assets/'+fontName)}" as="font" type="font/woff2" crossorigin>`:'')+'</head>')
  .replace(/(href|src|data-src)="\/(?!\/)([^"]*)"/g,(match,key,value)=>`${key}="${online?(('/'+value).startsWith(base)&&base!=='/'?'/'+value:url(value)):'/'+value}"`);
 async function bundle(offline){
- const result=await build({entryPoints:[path.join(root,'landing/main.js')],bundle:true,write:false,minify:true,format:'iife',platform:'browser',target:['es2020'],legalComments:'none',define:{__EMBEDDED_GLB__:offline?JSON.stringify(model.toString('base64')):'null',__MODEL_URL__:JSON.stringify(url('assets/'+modelName)),__PUBLIC_DEMO__:String(publicDemo&&!offline),__SITE_BASE__:JSON.stringify(base),__OCR_ENTRY__:JSON.stringify(url('ocr/recognizer.js')),__EMBEDDED_APP_HTML__:offline?JSON.stringify(embeddedApp):'null',__OFFLINE_DEMO__:String(offline),__SAMPLE_RECEIPT_TEXT__:JSON.stringify(receiptText),__SAMPLE_RECEIPT_IMAGE__:JSON.stringify(offline?assetMap['sample-receipt.png']:url('app/assets/sample-receipt.png'))}});
+ const result=await build({entryPoints:[path.join(root,'landing/main.js')],bundle:true,write:false,minify:true,format:'iife',platform:'browser',target:['es2020'],legalComments:'none',define:{__HOME_ASSET_MAP__:JSON.stringify(offline?assetMap:{}),__EMBEDDED_GLB__:offline?JSON.stringify(model.toString('base64')):'null',__MODEL_URL__:JSON.stringify(url('assets/'+modelName)),__PUBLIC_DEMO__:String(publicDemo&&!offline),__SITE_BASE__:JSON.stringify(base),__OCR_ENTRY__:JSON.stringify(url('ocr/recognizer.js')),__EMBEDDED_APP_HTML__:offline?JSON.stringify(embeddedApp):'null',__OFFLINE_DEMO__:String(offline),__SAMPLE_RECEIPT_TEXT__:JSON.stringify(receiptText),__SAMPLE_RECEIPT_IMAGE__:JSON.stringify(offline?assetMap['sample-receipt.png']:url('app/assets/sample-receipt.png'))}});
  return result.outputFiles[0].text;
 }
 const onlineJS=await bundle(false),jsName=`home.${hash(onlineJS)}.js`;

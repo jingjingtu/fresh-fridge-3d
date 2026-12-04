@@ -5,7 +5,7 @@ const appAssets=typeof __APP_ASSET_MAP__!=='undefined'?__APP_ASSET_MAP__:{};
 const asset=name=>appAssets[name]||'assets/'+name;
 (() => {
   'use strict';
-  // Shared local inventory; receipt photos are recognized by the local preview service.
+  // Shared inventory; three clear entry points, with optional browser speech recognition.
   const $ = (s, root=document) => root.querySelector(s);
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const paths = {
@@ -14,6 +14,7 @@ const asset=name=>appAssets[name]||'assets/'+name;
     plus:'<path d="M12 5v14M5 12h14"/>',minus:'<path d="M5 12h14"/>',
     circlePlus:'<circle cx="12" cy="12" r="9.5"/><path d="M12 7v10M7 12h10"/>',
     back:'<path d="m15 5-7 7 7 7"/>',right:'<path d="m9 6 6 6-6 6"/>',
+    receipt:'<path d="M5 3h14v19l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6M9 16h3"/>',
     camera:'<path d="M8 5 9.5 3h5L16 5h3a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><circle cx="12" cy="12" r="4"/>',
     voice:'<circle cx="12" cy="12" r="9.5"/><path d="M10 9q3 3 0 6m4-9q6 6 0 12"/><circle cx="7" cy="12" r=".8" fill="currentColor" stroke="none"/>',
     mic:'<rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6"/>',
@@ -43,6 +44,9 @@ const asset=name=>appAssets[name]||'assets/'+name;
   let serial=0;
   const draft=(kind,qty=1)=>({id:`draft-${++serial}`,kind,name:foods[kind]?.name||'新食材',qty,unit:foods[kind]?.unit||'份',zone:'cold',expiry:'',dateVerified:false});
   let records=readState().records,toastTimer={};
+  let speech=null;const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  function stopSpeech(){if(speech){const current=speech;speech=null;current.abort()}}
+  function releasePhoto(p){if(p.photoURL){URL.revokeObjectURL(p.photoURL);p.photoURL=''}}
   const panels = {};
   function panel(id,page){return panels[id]={id,page,filter:'all',zone:'all',open:false,sheet:null,selected:[],messages:[],input:'',reminderQuiet:false,toast:null};}
   panel('primary','home');panel('chat-preview','chat');panel('list-preview','list');panel('reminder-preview','reminder');
@@ -74,6 +78,7 @@ const asset=name=>appAssets[name]||'assets/'+name;
   }
   function chatMessage(m,index){
     if(m.type==='user')return `<div class="message user-message"><div class="user-bubble">${esc(m.text)}</div></div>`;
+    if(m.type==='uploaded-photo')return `<div class="message user-message"><div class="photo-demo"><img class="uploaded-food-photo" src="${esc(m.url)}" alt="刚选择的食材照片"><span>照片已选好，手动核对食材</span></div></div>`;
     if(m.type==='photo')return `<div class="message user-message"><div class="photo-demo"><div class="photo-foods">${art('tomato')}${art('milk')}${art('broccoli')}</div><span>拍照示例</span></div></div>`;
     let content='';
     if(m.type==='draft')content=`<div class="assistant-bubble"><h3>看看是不是这些？</h3>${m.items.map((r,i)=>button('edit-draft',`修改${foodName(r)}`,'draft-row',art(r.kind)+`<span><strong>${esc(foodName(r))}</strong><small>${r.qty} ${esc(r.unit)} · ${zoneName(r.zone)}</small></span><span class="row-detail">修改</span>${icon('right')}`,`data-message="${index}" data-item="${i}"`)).join('')}<div class="draft-footer"><p class="meta">数量、位置和到期日都可以修改</p>${button('confirm-draft','确认入库','primary-btn',`确认入库 · ${m.items.length} 样`,`data-message="${index}"`)}</div></div>`;
@@ -82,8 +87,9 @@ const asset=name=>appAssets[name]||'assets/'+name;
     if(m.type==='text')content=`<div class="assistant-bubble">${esc(m.text)}</div>`;
     return `<div class="message"><div class="assistant-label">${mark()}鲜有数</div>${content}</div>`;
   }
-  function chat(p){return `${header(p,'对话入库')}<div class="chat-flow" aria-live="polite"><div class="receipt-chat-entry">${button('receipt','拍小票整批入库','receipt-launch',icon('camera')+'<span><strong>小票拍一张，整批记好。</strong><small>生成清单 → 核对 → 确认入库</small></span>'+icon('right'))}</div>${p.messages.length?`<div class="chat-time">今天</div>${p.messages.map(chatMessage).join('')}`:`<div class="chat-welcome"><div class="welcome-art">${art('berry')}${art('milk')}${art('broccoli')}</div><h2>新鲜，顺手记。</h2><p>小票整批录入，也可以打字补记。</p>${button('sample-text','体验文字入库','example-chip',icon('plus')+' 3 个番茄，1 瓶牛奶')}</div>`}</div>
-      <div class="composer-wrap"><form class="composer" aria-label="食材输入">${button('receipt','拍小票添加','',icon('camera'))}<input name="message" aria-label="输入食材和数量" placeholder="发消息..." autocomplete="off" enterkeyhint="send" value="${esc(p.input)}"><button type="button" data-action="${p.input.trim()?'send':'voice'}" class="${p.input.trim()?'send-btn':'voice-btn'}" aria-label="${p.input.trim()?'发送':'语音输入'}">${icon(p.input.trim()?'send':'voice')}</button>${button('common','常用食材','',icon('circlePlus'))}</form></div>`;}
+  function entryChoices(cls='entry-choices'){return `<div class="${cls}" aria-label="选择录入方式">${button('photo','拍食材','',icon('camera')+'<span>拍食材</span>')}${button('receipt','拍小票','',icon('receipt')+'<span>拍小票</span>')}${button('voice','语音输入','',icon('mic')+'<span>说一句</span>')}</div>`;}
+  function chat(p){return `${header(p,'顺手记新鲜')}<div class="chat-flow" aria-live="polite">${entryChoices()}${p.messages.length?`<div class="chat-time">今天</div>${p.messages.map(chatMessage).join('')}`:`<div class="chat-welcome"><div class="welcome-art">${art('berry')}${art('milk')}${art('broccoli')}</div><h2>怎么记，都轻松。</h2><p>拍食材、拍小票、说一句，<br>也可以直接打字。</p>${button('sample-text','体验文字入库','example-chip',icon('plus')+' 3 个番茄，1 瓶牛奶')}</div>`}</div>
+      <div class="composer-wrap"><form class="composer" aria-label="食材输入">${button('photo','拍照添加食材','',icon('camera'))}<input name="message" aria-label="输入食材和数量" placeholder="买了什么？顺手说说…" autocomplete="off" enterkeyhint="send" value="${esc(p.input)}"><button type="button" data-action="${p.input.trim()?'send':'voice'}" class="${p.input.trim()?'send-btn':'voice-btn'}" aria-label="${p.input.trim()?'发送':'语音输入'}">${icon(p.input.trim()?'send':'mic')}</button>${button('common','常用食材','',icon('circlePlus'))}</form></div>`;}
   function reminder(p){
     const list=due();
     return `<div class="lock-top">${icon('lock')}<div class="lock-date">${new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'long'}).format(new Date())}</div><div class="lock-time">${esc(readState().settings.reminderTime)}</div></div><div class="reminder-center"><section class="notification" aria-label="临期提醒"><div class="notify-title">${mark()}<h2>到期提醒</h2><span class="count">${list.length} 项</span><span class="timed">每天汇总</span></div>${p.reminderQuiet?`<div class="quiet-card">${icon('check')}<strong>本次提醒已收起</strong><p>食材仍在清单中，数量没有变化。</p>${button('show-reminder','再次查看','secondary-btn')}</div>`:`<div class="due-list">${list.map(r=>`<div class="due-row">${art(r.kind)}<span class="food-copy"><strong>${esc(foodName(r))}</strong><small>${r.qty} ${esc(r.unit)} · ${timeLabel(r)}</small></span>${button('finish','标记'+foodName(r)+'吃完了','finish-btn',icon('check')+' 吃完了',`data-id="${r.id}"`)}</div>`).join('')||`<div class="empty">${icon('leaf')}<strong>都好好吃掉了</strong>目前没有临期食材</div>`}</div>${button('ack','我知道了','primary-btn')}`}</section></div><div class="lock-footer">${button('home','返回冰箱','unlock',icon('fridge')+' 返回冰箱')}<p>提醒样式预览 · 未发送系统通知</p></div>`;
@@ -92,16 +98,17 @@ const asset=name=>appAssets[name]||'assets/'+name;
     if(!p.sheet)return '';
     let title='',content='';const type=p.sheet.type;
     if(type==='more'){
-      title='我的冰箱';content=`<div class="sheet-menu">${button('reminder','临期提醒','menu-item',icon('bell')+'临期提醒'+icon('right','row-chevron'))}${button('receipt','拍小票入库','menu-item',icon('camera')+'拍小票入库'+icon('right','row-chevron'))}${button('settings','提醒设置','menu-item',icon('settings')+'提醒设置'+icon('right','row-chevron'))}${button('common','常用食材','menu-item',icon('plus')+'常用食材'+icon('right','row-chevron'))}${button('reset','重置演示','menu-item',icon('reset')+'重置演示'+icon('right','row-chevron'))}</div><p class="meta">交互演示 · 与首页共享库存 · 可随时重置</p>`;
+      title='我的冰箱';content=entryChoices()+`<div class="sheet-menu">${button('reminder','临期提醒','menu-item',icon('bell')+'临期提醒'+icon('right','row-chevron'))}${button('receipt','拍小票入库','menu-item',icon('camera')+'拍小票入库'+icon('right','row-chevron'))}${button('settings','提醒设置','menu-item',icon('settings')+'提醒设置'+icon('right','row-chevron'))}${button('common','常用食材','menu-item',icon('plus')+'常用食材'+icon('right','row-chevron'))}${button('reset','重置演示','menu-item',icon('reset')+'重置演示'+icon('right','row-chevron'))}</div><p class="meta">交互演示 · 与首页共享库存 · 可随时重置</p>`;
     }
     if(type==='common'){
       title='常用食材';content=`<p class="sheet-description">常买的，点一下就记好。</p><div class="common-grid">${commonKeys.map(k=>button('select-food',foods[k].name,`common-card ${p.selected.includes(k)?'selected':''}`,`<span class="selection-mark">${p.selected.includes(k)?'✓':'+'}</span>${art(k)}<span>${foods[k].name}</span>`,`data-kind="${k}" aria-pressed="${p.selected.includes(k)}"`)).join('')}</div>${button('add-selected','添加所选食材','primary-btn',`添加${p.selected.length?' · '+p.selected.length+' 样':''}`,p.selected.length?'':'disabled')}`;
     }
     if(type==='photo'){
-      title='拍照入库';content=`<p class="sheet-description">用一张照片，记下刚买的新鲜。</p><div class="sample-photo-stage">${art('tomato')}${art('milk')}${art('broccoli')}<div class="scan-corner tl"></div><div class="scan-corner tr"></div><div class="scan-corner bl"></div><div class="scan-corner br"></div></div><p class="meta" style="text-align:center;margin:15px 0 22px">拍照识别效果演示</p>${button('sample-photo','使用这张示例照片','primary-btn',icon('camera')+' 使用示例照片')}`;
+      title='拍食材';content=`<p class="sheet-description">把刚买的新鲜，一起放进镜头里。</p><div class="sample-photo-stage">${p.photoURL?`<img class="selected-photo" src="${esc(p.photoURL)}" alt="选中的食材照片">`:art('tomato')+art('milk')+art('broccoli')}<div class="scan-corner tl"></div><div class="scan-corner tr"></div><div class="scan-corner bl"></div><div class="scan-corner br"></div></div><input type="file" class="food-photo-input" accept="image/jpeg,image/png,image/webp" capture="environment" hidden><div class="photo-sheet-actions">${button('choose-photo','拍摄或选择食材照片','primary-btn',icon('camera')+' 拍摄 / 选照片')}${p.photoURL?button('photo-manual','手动核对照片里的食材','secondary-btn','核对照片里的食材'):button('sample-photo','看看拍食材的示例','secondary-btn','先看示例效果')}</div><p class="meta photo-disclosure">拍食材为流程演示。自己的照片可预览、手动补记；自动识别暂未接入。</p>`;
     }
     if(type==='voice'){
-      title='语音入库';content=`<div class="voice-art">${icon('mic')}</div><div class="voice-demo-wave" aria-hidden="true">${'<i></i>'.repeat(16)}</div><p class="sheet-description" style="text-align:center;margin:18px 0 24px">“三个番茄，一瓶牛奶”</p>${button('sample-voice','体验语音入库','primary-btn','体验这段语音')}<p class="meta" style="text-align:center;margin-top:12px">语音交互示例</p>`;
+      title='说一句，记下来';const listening=p.sheet.listening;
+      content=`<div class="voice-art">${icon('mic')}</div><div class="voice-demo-wave ${listening?'is-listening':''}" aria-hidden="true">${'<i></i>'.repeat(16)}</div><p class="sheet-description voice-prompt">“三个番茄，一瓶牛奶”</p><p class="voice-status" role="status">${esc(p.sheet.voiceStatus||(SpeechRecognition?'点一下开始，说完会整理成可核对清单。':'当前浏览器暂不支持语音，可先体验示例或打字录入。'))}</p>${SpeechRecognition?button(listening?'stop-voice':'start-voice',listening?'结束语音':'开始说话','primary-btn',listening?'说好了':'开始说话'):''}${button('sample-voice','体验语音示例','secondary-btn','先看语音示例')}<p class="meta photo-disclosure">实际语音由浏览器提供，可能使用浏览器的在线识别服务。</p>`;
     }
     if(type==='receipt'){title='小票入库';content='<div class="receipt-host"></div>';}
     if(type==='settings'){
@@ -120,7 +127,7 @@ const asset=name=>appAssets[name]||'assets/'+name;
   const views={home,list,chat,reminder};
   function paint(p){
     const root=$('#'+p.id+' .screen'),scrollTop=$('.content-scroll',root)?.scrollTop||0;
-    root.closest('.device').setAttribute('aria-label',({home:'首页',list:'食材清单',chat:'小票与文字入库',reminder:'到期提醒'})[p.page]);
+    root.closest('.device').setAttribute('aria-label',({home:'首页',list:'食材清单',chat:'拍照、语音与小票入库',reminder:'到期提醒'})[p.page]);
     root.className='screen '+(p.page==='reminder'?'reminder':p.page==='home'?'home':'');root.dataset.page=p.page;
     root.innerHTML=statusbar+`<div class="app-content">${views[p.page](p)}</div><div class="home-indicator" aria-hidden="true"></div>${sheet(p)}${p.toast?`<div class="toast" role="status"><span class="toast-text">${esc(p.toast.text)}</span>${p.toast.undo?button('undo-finish','撤销','','撤销'):''}</div>`:''}`;
     if(p.page==='list'&&$('.content-scroll',root))$('.content-scroll',root).scrollTop=scrollTop;
@@ -128,8 +135,8 @@ const asset=name=>appAssets[name]||'assets/'+name;
     if(p.sheet?.type==='receipt'){p.sheet.receiptContext||=newReceiptFlow();mountReceipt($('.receipt-host',root),{state:p.sheet.receiptContext,onConfirm:()=>go(p,'list')});}
   }
   function paintAll(){Object.values(panels).forEach(paint);}
-  function go(p,page){p.page=page;p.sheet=null;p.toast=null;paint(p);}
-  function openSheet(p,type,extra={}){p.sheet={type,...extra};paint(p);requestAnimationFrame(()=>$('#'+p.id+' .sheet [data-action="close-sheet"]')?.focus({preventScroll:true}));}
+  function go(p,page){stopSpeech();p.page=page;p.sheet=null;p.toast=null;paint(p);}
+  function openSheet(p,type,extra={}){stopSpeech();if(type==='photo')releasePhoto(p);p.sheet={type,...extra};paint(p);requestAnimationFrame(()=>$('#'+p.id+' .sheet [data-action="close-sheet"]')?.focus({preventScroll:true}));}
   function toast(p,text,undo=null){clearTimeout(toastTimer[p.id]);p.toast={text,undo};paint(p);toastTimer[p.id]=setTimeout(()=>{p.toast=null;paint(p)},4000);}
   function send(p,text){
     const input=text.trim();if(!input)return;
@@ -146,6 +153,7 @@ const asset=name=>appAssets[name]||'assets/'+name;
     go(p,'chat');
   }
   function reset(){
+    stopSpeech();Object.values(panels).forEach(p=>{releasePhoto(p);p.messages.filter(m=>m.type==='uploaded-photo').forEach(m=>URL.revokeObjectURL(m.url))});
     resetState();records=readState().records;
     Object.entries(panels).forEach(([id,p])=>{clearTimeout(toastTimer[id]);Object.assign(p,{page:id==='primary'?'home':id==='chat-preview'?'chat':id==='list-preview'?'list':'reminder',filter:'all',zone:'all',open:false,sheet:null,messages:[],input:'',selected:[],toast:null,reminderQuiet:false});});
     panels['chat-preview'].messages=[{type:'user',text:'3 个番茄，1 瓶牛奶'},{type:'draft',items:[draft('tomato',3),draft('milk',1)]}];paintAll();
@@ -163,8 +171,20 @@ const asset=name=>appAssets[name]||'assets/'+name;
     if(a==='cycle-zone'){p.zone=p.zone==='all'?'cold':p.zone==='cold'?'frozen':'all';paint(p);return;}
     if(a==='soon'){p.filter='soon';p.zone='all';go(p,'list');return;}
     if(['more','photo','voice','common','receipt','settings','reset'].includes(a)){if(a==='common')p.selected=[];openSheet(p,a);return;}
-    if(a==='close-sheet'){p.sheet=null;paint(p);return;}
+    if(a==='close-sheet'){stopSpeech();p.sheet=null;paint(p);return;}
     if(a==='sample-text'||a==='sample-voice'){send(p,a==='sample-voice'?'三个番茄，一瓶牛奶':'3 个番茄，1 瓶牛奶');return;}
+    if(a==='choose-photo'){$('#'+p.id+' .food-photo-input').click();return;}
+    if(a==='photo-manual'){p.messages.push({type:'uploaded-photo',url:p.photoURL},{type:'text',text:'照片已选好。可直接输入名称与数量，或点 + 选择常用食材。照片不会自动生成识别结果。'});p.photoURL='';go(p,'chat');return;}
+    if(a==='start-voice'){
+      if(!SpeechRecognition)return;stopSpeech();
+      const recognition=new SpeechRecognition();speech=recognition;recognition.lang='zh-CN';recognition.interimResults=false;recognition.maxAlternatives=1;
+      p.sheet.listening=true;p.sheet.voiceStatus='正在听…说完会整理成清单。';paint(p);
+      recognition.onresult=e=>{if(speech!==recognition)return;const text=Array.from(e.results).map(r=>r[0].transcript).join('');speech=null;recognition.stop();if(text.trim())send(p,text)};
+      recognition.onerror=e=>{if(speech!==recognition||p.sheet?.type!=='voice')return;speech=null;p.sheet.listening=false;p.sheet.voiceStatus=e.error==='not-allowed'?'麦克风未获允许，可以体验示例或打字录入。':'没有听清，可以重试，或先体验示例。';paint(p)};
+      recognition.onend=()=>{if(speech!==recognition)return;speech=null;if(p.sheet?.type==='voice'){p.sheet.listening=false;p.sheet.voiceStatus='语音已结束，没有收到文字时可以再试一次。';paint(p)}};
+      try{recognition.start()}catch{speech=null;p.sheet.listening=false;p.sheet.voiceStatus='暂时无法启动语音，可以先体验示例。';paint(p)}return;
+    }
+    if(a==='stop-voice'){speech?.stop();return;}
     if(a==='sample-photo'){p.messages.push({type:'photo'},{type:'draft',items:[draft('tomato',3),draft('milk'),draft('broccoli')]});go(p,'chat');return;}
     if(a==='send'){send(p,p.input);return;}
     if(a==='select-food'){const k=b.dataset.kind;p.selected=p.selected.includes(k)?p.selected.filter(v=>v!==k):[...p.selected,k];paint(p);return;}
@@ -182,8 +202,13 @@ const asset=name=>appAssets[name]||'assets/'+name;
   }
   document.addEventListener('click',e=>{
     const device=e.target.closest('.device');if(!device)return;const p=panels[device.id];
-    if(e.target.matches('.sheet-layer')){p.sheet=null;paint(p);return;}
+    if(e.target.matches('.sheet-layer')){stopSpeech();p.sheet=null;paint(p);return;}
     const b=e.target.closest('[data-action]');if(b&&!b.disabled)invoke(p,b);
+  });
+  document.addEventListener('change',e=>{
+    if(!e.target.matches('.food-photo-input'))return;const p=panels[e.target.closest('.device').id],file=e.target.files[0];if(!file)return;
+    if(file.size>8*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){toast(p,'请选择 8MB 以内的 JPG、PNG 或 WebP 照片。');return;}
+    releasePhoto(p);p.photoURL=URL.createObjectURL(file);paint(p);
   });
   document.addEventListener('input',e=>{
     if(e.target.name!=='message')return;const p=panels[e.target.closest('.device').id];p.input=e.target.value;
@@ -205,7 +230,7 @@ const asset=name=>appAssets[name]||'assets/'+name;
   });
   document.addEventListener('keydown',e=>{
     const d=e.target.closest('.device');if(!d)return;const p=panels[d.id];
-    if(e.key==='Escape'&&p.sheet){p.sheet=null;paint(p);return;}
+    if(e.key==='Escape'&&p.sheet){stopSpeech();p.sheet=null;paint(p);return;}
     if(e.key==='Tab'&&p.sheet){const candidates=[...d.querySelectorAll('.sheet button:not(:disabled),.sheet input:not([type=radio]),.sheet input[type=radio]:checked,.sheet select,.sheet textarea')];const first=candidates[0],last=candidates.at(-1);if(e.shiftKey&&e.target===first){last?.focus();e.preventDefault();}else if(!e.shiftKey&&e.target===last){first?.focus();e.preventDefault();}}
   });
   function resize(){const count=overview&&innerWidth>980?4:1;const s=Math.min((innerHeight-145)/899,(innerWidth-116-(count-1)*38)/(426*count));document.documentElement.style.setProperty('--device-scale',Math.max(.35,s));}
@@ -216,7 +241,7 @@ const asset=name=>appAssets[name]||'assets/'+name;
   if(new URLSearchParams(location.search).get('view')==='single')$('#overview-toggle').click();
   const start=new URLSearchParams(location.search).get('screen');if(views[start])panels.primary.page=start;
   subscribe(s=>{records=s.records;queueMicrotask(paintAll)});
-  addEventListener('message',event=>{if(event.source===parent&&event.data?.type==='fresh-app-navigate'&&views[event.data.page]&&(event.origin===location.origin||typeof __OFFLINE_DEMO__!=='undefined'&&__OFFLINE_DEMO__))go(panels.primary,event.data.page)});
+  addEventListener('message',event=>{if(event.source===parent&&event.data?.type==='fresh-app-navigate'&&views[event.data.page]&&(event.origin===location.origin||typeof __OFFLINE_DEMO__!=='undefined'&&__OFFLINE_DEMO__)){go(panels.primary,event.data.page);if(['photo','receipt','voice'].includes(event.data.entry))openSheet(panels.primary,event.data.entry)}});
   paintAll();resize();document.body.dataset.ready='true';
   if(parent!==window)parent.postMessage({type:'fresh-app-ready'},location.origin==='null'?'*':location.origin);
 })();

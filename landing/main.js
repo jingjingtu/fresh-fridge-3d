@@ -4,9 +4,8 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {MeshoptDecoder} from 'meshoptimizer/decoder';
 import {gsap} from 'gsap';
 import {ScrollTrigger} from 'gsap/ScrollTrigger';
-import {readState,subscribe,snapshot,finishRecord,undoLast,consumeMeal,updateState,resetState} from './shared/stock-store.js';
-import {expiryState,expiryLabel,daysUntil} from './shared/food-core.js';
-import {mountReceipt} from './shared/receipt-flow.js';
+import {subscribe,snapshot} from './shared/stock-store.js';
+import {expiryLabel} from './shared/food-core.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const $=id=>document.getElementById(id);
@@ -27,14 +26,14 @@ const desktops=[
   {x:.61,y:.55,h:.73,yaw:.12,roll:0,pitch:.02},
   {x:.26,y:.57,h:.68,yaw:.15,roll:-.045,pitch:0},
   {x:.68,y:.54,h:.72,yaw:.45,roll:.09,pitch:.01},
-  {x:.27,y:.55,h:.40,yaw:.035,roll:0,pitch:.025},
+  {x:.28,y:.55,h:.43,yaw:.035,roll:0,pitch:.025},
 ];
 const mobiles=[
   {x:.60,y:.65,h:.40,yaw:.42,roll:-.075,pitch:.025},
   {x:.315,y:.755,h:.44,yaw:.08,roll:0,pitch:.01},
   {x:.43,y:.78,h:.39,yaw:.12,roll:-.025,pitch:0},
   {x:.63,y:.77,h:.395,yaw:.42,roll:.07,pitch:.01},
-  {x:.5,y:.78,h:.31,yaw:.035,roll:0,pitch:.015},
+  {x:.5,y:.74,h:.30,yaw:.035,roll:0,pitch:.015},
 ];
 const colors=['#d8ef71','#f7f6e9','#e4edf3','#deebba','#f7f6e9'].map(c=>new THREE.Color(c));
 let renderer,scene,camera,place,fridge,mainDoor,freezerDoor,spinach,spinRest,halo,innerLight,shadow;
@@ -83,7 +82,7 @@ function setupScroll(){
   window.addEventListener('scroll',wake,{passive:true});
   window.addEventListener('resize',()=>{resize();ScrollTrigger.refresh()},{passive:true});
   document.addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frameId);frameId=0}else{lastTime=0;wake()}});
-  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)wake();else{cancelAnimationFrame(frameId);frameId=0}},{threshold:0}).observe($('story'));
+  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;$('render-stage').style.visibility=visible?'visible':'hidden';if(visible)wake();else{cancelAnimationFrame(frameId);frameId=0}},{threshold:0}).observe($('story'));
 }
 
 async function init3D(){
@@ -158,11 +157,19 @@ function getPose(p){
 }
 function applyPose(p,t){
   const pose=getPose(p),vh=2*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*cameraDistance,vw=vh*camera.aspect;
-  const past=Math.max(0,scrollY-chapters.at(-1).offsetTop)/height;
+  // The last pose belongs to a real, scrolling frame in the document.
+  // It leaves with that frame, never behind a new section's opaque layer.
+  const dock=smooth((p-3.12)/.88);
+  if(dock>0){
+    const box=$('dock-frame').getBoundingClientRect();
+    pose.x=THREE.MathUtils.lerp(pose.x,(box.left+box.width*.5)/width,dock);
+    pose.y=THREE.MathUtils.lerp(pose.y,(box.top+box.height*.53)/height,dock);
+    pose.h=THREE.MathUtils.lerp(pose.h,box.height*.64/height,dock);
+  }
   const scale=pose.h*vh/modelHeight;
   const manual=(1-smooth(p/.70))*(dragAngle+hover.angle);
   const drift=!reduced&&p<.85?Math.sin(t*.46)*.095*(1-smooth(p/.85)):0;
-  place.position.set((pose.x-.5)*vw,-(pose.y-.5-past)*vh-(1-intro.amount)*.65,0);
+  place.position.set((pose.x-.5)*vw,-(pose.y-.5)*vh-(1-intro.amount)*.65,0);
   place.scale.setScalar(scale);place.rotation.set(pose.pitch,pose.yaw+manual+drift,pose.roll);
   doorAngle=smooth((p-.24)/.50)*(1-smooth((p-2.70)/.26))*maxAngle;
   mainDoor.rotation.y=doorAngle;freezerDoor.rotation.y=doorAngle;
@@ -233,45 +240,47 @@ drag.addEventListener('pointercancel',()=>{dragging=false;wake()});
 drag.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();dragAngle+=(e.key==='ArrowLeft'?-.3:.3);wake()}});
 
 // One inventory, shared by the story and the local App. Unknown dates never get a countdown.
-let demo=snapshot(),undoSnapshot=null,toastTimer=null;
-const esc=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let demo=snapshot();
 function updateDemoUI(){
   demo=snapshot();$('inventory-status').lastElementChild.textContent=`菠菜 ${demo.spinach} 把 · 鸡蛋 ${demo.eggs} 个`;
   const r=demo.records.find(r=>r.kind==='spinach');$('food-note').querySelector('strong').textContent=r?`菠菜 · ${expiryLabel(r)}`:'菠菜已记为吃完';wake();
 }
-function toast(text,undo=null){updateDemoUI();$('toast-text').textContent=text;$('toast').hidden=false;$('undo-action').hidden=!undo;undoSnapshot=undo;clearTimeout(toastTimer);toastTimer=setTimeout(()=>{$('toast').hidden=true},9000)}
-function openDemo(type,notice='',undoKey=''){
-  const box=$('dialog-content'),dialog=$('demo-dialog');dialog.classList.toggle('receipt-dialog',['batch','receipt'].includes(type));
-  if(type==='receipt'||type==='batch'){
-    box.innerHTML='<h2 id="dialog-title" class="sr-only">拍小票，整批入库</h2><div class="receipt-host"></div>';
-    mountReceipt(box.querySelector('.receipt-host'),{onConfirm:()=>{dialog.close();location.hash='app-showcase';pendingAppPage='list';loadApp();if($('app-frame').classList.contains('loaded'))navigateApp()}});
-  }else if(type==='reminder'){
-    const state=readState(),rows=state.records.filter(r=>expiryState(r,state.settings.thresholdDays)==='soon').sort((a,b)=>daysUntil(a)-daysUntil(b));
-    const unknown=state.records.filter(r=>expiryState(r)==='unknown').length;
-    box.innerHTML=`<p class="eyebrow">EVERY DAY / ${esc(state.settings.reminderTime)}</p><h2 id="dialog-title">还有几天到期，<br>现在就有数。</h2><p>未来 ${state.settings.thresholdDays} 天内有 ${rows.length} 样食材到期，先把它们安排上。</p>${notice?`<div class="inline-feedback" role="status">${esc(notice)} ${undoKey?'<button class="text-link" id="inline-undo">撤销这次操作</button>':''}</div>`:''}<div class="reminder-rows">${rows.map(r=>`<div class="reminder-row"><div><strong>${esc(r.name)} <span>${esc(r.qty)} ${esc(r.unit)}</span></strong><b class="days-left">${expiryLabel(r)}</b><small>${r.expiry} 到期 · ${r.zone==='cold'?'冷藏':'冷冻'} · 已核对日期</small></div><button class="button outline" data-finish="${r.id}" aria-label="标记${esc(r.name)}吃完了">吃完了</button></div>`).join('')||'<p class="reminder-empty">目前没有临期食材。</p>'}</div>${unknown?`<p class="unknown-note">另有 ${unknown} 样到期日待核对，先保留在清单中，不猜测剩余天数。</p>`:''}<button class="button" id="acknowledge">我知道了</button><p class="subnote">“我知道了”只收起提醒；“吃完了”会更新清单，可撤销。当前为提醒预览，未发送系统通知。</p>`;
-    box.querySelectorAll('[data-finish]').forEach(button=>button.onclick=()=>{const r=readState().records.find(r=>r.id===button.dataset.finish);if(!r)return;const next=finishRecord(r.id);openDemo('reminder',`${r.name}已记为吃完，清单与提醒已同步。`,next.lastUndo.key)});
-    if($('inline-undo'))$('inline-undo').onclick=()=>{try{undoLast(undoKey);openDemo('reminder','已撤销，食材回到清单和提醒。')}catch(error){openDemo('reminder',error.message)}};
-    $('acknowledge').onclick=()=>dialog.close();
-  }else if(type==='recipe'){
-    box.innerHTML=`<p class="eyebrow">TONIGHT, SOMETHING SIMPLE.</p><h2 id="dialog-title">菠菜鸡蛋小炒</h2><p>把冰箱里已有的，变成一顿简单的好饭。</p><div class="dialog-tags"><span>示例搭配</span><span>约15分钟</span><span>2人份</span></div><div class="recipe-ingredients"><div><strong>菠菜 1 把</strong><small>库存：${demo.spinach} 把</small></div><div><strong>鸡蛋 2 个</strong><small>库存：${demo.eggs} 个</small></div></div><button class="button" id="plan-meal">${demo.planned?'做完了，确认用量':'计划做这道'}</button><p class="subnote">选择搭配不会扣库存；做完确认后才更新。烹饪前请核对食材状态。</p>`;
-    $('plan-meal').onclick=()=>{if(!demo.planned){updateState(s=>{s.planned=true});$('plan-meal').textContent='做完了，确认用量'}else openDemo('usage')};
-  }else if(type==='usage'){
-    box.innerHTML=`<p class="eyebrow">KEEP THE LIST IN SYNC.</p><h2 id="dialog-title">这一餐，用了多少？</h2><div class="usage-row"><span>菠菜</span><strong>1 把</strong></div><div class="usage-row"><span>鸡蛋</span><strong>2 个</strong></div><button class="button" id="confirm-usage">确认使用，更新库存</button><p class="subnote" id="usage-error">只扣已核对日期且未过期的批次；更新后可撤销。</p>`;
-    $('confirm-usage').onclick=()=>{try{const next=consumeMeal();dialog.close();toast('这一餐已记录：菠菜 1 把、鸡蛋 2 个。',()=>undoLast(next.lastUndo.key))}catch(error){$('usage-error').textContent=error.message}};
-  }
-  if(!dialog.open)dialog.showModal();
-}
-document.querySelectorAll('[data-demo]').forEach(button=>button.addEventListener('click',()=>openDemo(button.dataset.demo)));
-$('close-dialog').onclick=()=>$('demo-dialog').close();
-$('demo-dialog').addEventListener('click',e=>{if(e.target===$('demo-dialog')){const b=$('demo-dialog').getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)$('demo-dialog').close()}});
-$('undo-action').onclick=()=>{if(undoSnapshot){try{undoSnapshot();undoSnapshot=null;toast('已撤销，清单恢复。')}catch(error){toast(error.message)}}};
-$('toast-close').onclick=()=>{$('toast').hidden=true};
 subscribe(updateDemoUI);updateDemoUI();
+
+// Lightweight overview: changing a method only changes the illustration, never inventory.
+const intakeModes={
+  photo:{title:'这一袋，一起记下来。',label:'从照片，到食材清单',rows:[['番茄','3 个'],['鲜牛奶','1 瓶'],['西兰花','1 颗']],note:'照片流程示意 · 核对后再入库',cta:'去 App 试试拍食材',source:'<div class="photo-card"><div class="viewfinder"><img src="/app/assets/tomatoes.webp" alt="番茄" width="170" height="170"><img src="/app/assets/milk.webp" alt="鲜牛奶" width="150" height="190"><img src="/app/assets/broccoli.webp" alt="西兰花" width="160" height="160"><i></i></div><span>刚买回来的新鲜</span><b>✳</b></div>'},
+  receipt:{title:'4 样食材，整理好了。',label:'从小票，到你的冰箱',rows:[['番茄','3 个'],['鲜牛奶','1 瓶'],['菠菜','1 把'],['鸡蛋','6 个']],note:'购物袋已排除 · 到期日待核对',cta:'去 App 试试拍小票',source:'<div class="receipt-paper"><span>ONE RECEIPT. ONE LIST.</span><img src="/app/assets/sample-receipt.png" alt="示例购物小票" width="760" height="1090" loading="lazy"><small>示例小票</small></div>'},
+  voice:{title:'听见了，也记好了。',label:'从一句话，到一份清单',rows:[['番茄','3 个'],['鲜牛奶','1 瓶']],note:'语音流程示意 · 识别后可修改',cta:'去 App 试试说一句',source:'<div class="voice-card"><span>JUST SAY IT.</span><div class="voice-wave" aria-hidden="true">'+Array.from({length:23},(_,i)=>'<i style="--bar:'+([18,32,48,23,66,44,78][i%7])+'px"></i>').join('')+'</div><p>“三个番茄，<br>一瓶牛奶。”</p><span class="voice-caption">说一句，新鲜就有数。</span></div>'}
+};
+const siteBase=typeof __SITE_BASE__!=='undefined'?__SITE_BASE__:'/';
+const homeAssets=typeof __HOME_ASSET_MAP__!=='undefined'?__HOME_ASSET_MAP__:{};
+function selectIntake(mode,focus=false){
+  const data=intakeModes[mode];if(!data)return;
+  document.querySelectorAll('[data-intake]').forEach(tab=>{const active=tab.dataset.intake===mode;tab.setAttribute('aria-selected',String(active));tab.tabIndex=active?0:-1;if(active&&focus)tab.focus()});
+  const preview=$('intake-preview');preview.dataset.mode=mode;preview.setAttribute('aria-labelledby','tab-'+mode);
+  $('intake-source').innerHTML=data.source.replace(/\/app\/assets\/([a-zA-Z0-9_.-]+)/g,(_,name)=>homeAssets[name]||siteBase+'app/assets/'+name);
+  $('intake-result-label').textContent=data.label;$('intake-result-title').textContent=data.title;
+  $('intake-result-items').innerHTML=data.rows.map(([name,qty])=>`<li><span>${name}</span><strong>${qty}</strong></li>`).join('');
+  $('intake-result-note').textContent=data.note;$('intake-try').innerHTML=data.cta+' <span aria-hidden="true">↗</span>';$('intake-try').dataset.appEntry=mode;
+}
+document.querySelectorAll('[data-intake]').forEach(tab=>{
+  tab.addEventListener('click',()=>selectIntake(tab.dataset.intake));
+  tab.addEventListener('keydown',e=>{const modes=Object.keys(intakeModes),i=modes.indexOf(tab.dataset.intake);let next;
+    if(e.key==='ArrowDown'||e.key==='ArrowRight')next=(i+1)%modes.length;
+    if(e.key==='ArrowUp'||e.key==='ArrowLeft')next=(i+2)%modes.length;
+    if(e.key==='Home')next=0;if(e.key==='End')next=2;
+    if(next!==undefined){e.preventDefault();selectIntake(modes[next],true)}
+  });
+});
+document.querySelectorAll('[data-intake-link]').forEach(link=>link.addEventListener('click',()=>selectIntake(link.dataset.intakeLink)));
+selectIntake('receipt');
 
 const appFrame=$('app-embed'),appLoading=$('embed-loading');
 const embeddedApp=typeof __EMBEDDED_APP_HTML__!=='undefined'?__EMBEDDED_APP_HTML__:null;
-let appStarted=false,appTimer,pendingAppPage='';
-function navigateApp(){if(pendingAppPage){appFrame.contentWindow.postMessage({type:'fresh-app-navigate',page:pendingAppPage},embeddedApp?'*':location.origin);pendingAppPage=''}}
+let appStarted=false,appTimer,pendingAppPage='',pendingAppEntry='';
+function navigateApp(){if(pendingAppPage||pendingAppEntry){appFrame.contentWindow.postMessage({type:'fresh-app-navigate',page:pendingAppEntry?'chat':pendingAppPage,entry:pendingAppEntry},embeddedApp?'*':location.origin);pendingAppPage='';pendingAppEntry=''}}
+document.addEventListener('click',e=>{const link=e.target.closest('[data-app-entry],[data-app-page]');if(!link)return;pendingAppEntry=link.dataset.appEntry||'';pendingAppPage=link.dataset.appPage||'chat';e.preventDefault();$('app-frame').scrollIntoView({behavior:reduced?'instant':'smooth',block:'start'});loadApp();if($('app-frame').classList.contains('loaded'))navigateApp()});
 function appReady(){clearTimeout(appTimer);appLoading.hidden=true;$('app-frame').classList.add('loaded');navigateApp()}
 function loadApp(){
   if(appStarted)return;appStarted=true;
@@ -285,7 +294,7 @@ $('load-app').onclick=loadApp;
 if(embeddedApp){$('standalone-app').href='#app-showcase';$('standalone-app').removeAttribute('target');$('standalone-app').textContent='在下方体验 App ↓'}
 new IntersectionObserver((entries,observer)=>{if(entries.some(e=>e.isIntersecting)){loadApp();observer.disconnect()}},{rootMargin:'250px'}).observe($('app-showcase'));
 
-window.freshHome={inspect(){return{ready,scroll:scrollY,progress:displayed.p,targetProgress:motion.p,doorAngle:THREE.MathUtils.radToDeg(doorAngle),focus:focusAmount,mainPivot:mainDoor?.position.toArray(),freezerPivot:freezerDoor?.position.toArray(),spinach:spinach?.position.toArray(),spinachRest:spinRest?.toArray(),modelHeight,placeScale:place?.scale.toArray(),rootRotation:place?.rotation.toArray(),hover:{...hover},appStarted,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,fps,viewport:[width,height],demo:{...demo},performance:{...perf},errors:[...perf.errors]}}};
+window.freshHome={inspect(){return{ready,scroll:scrollY,progress:displayed.p,targetProgress:motion.p,doorAngle:THREE.MathUtils.radToDeg(doorAngle),focus:focusAmount,mainPivot:mainDoor?.position.toArray(),freezerPivot:freezerDoor?.position.toArray(),spinach:spinach?.position.toArray(),spinachRest:spinRest?.toArray(),modelHeight,placeScale:place?.scale.toArray(),rootPosition:place?.position.toArray(),rootRotation:place?.rotation.toArray(),hover:{...hover},appStarted,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,fps,viewport:[width,height],demo:{...demo},performance:{...perf},errors:[...perf.errors]}}};
 setupScroll();
 // The complete HTML and CSS paint immediately. Three.js decoding never blocks the page shell.
 requestAnimationFrame(()=>setTimeout(init3D,0));

@@ -28,3 +28,9 @@ npm run preview:pages
 ```
 
 本地预览地址 `http://127.0.0.1:4190/fresh-fridge-3d/` 与线上使用相同子路径及纯静态识别方式。原 .blend、GLB 和 Blender 渲染文件保持原校验值。
+
+## 2026-12-04 首页修订
+
+首页录入区改为轻量三选一流程展示；详细核对只在 App 内进行。三种入口都支持跳转至对应 App 面板。拍食材支持示例、真实照片选择与预览、手动补记（没有接入任意食材图像识别）；语音按用户点击后使用浏览器 Web Speech API，不支持或识别失败时可体验明确标注的示例。语音可能使用浏览器自己的在线服务，见 [SpeechRecognition 官方参考](https://developer.mozilla.org/en-US/docs/Web/API/SpeechRecognition)。
+
+冰箱结尾位置绑定页面中的停靠展示框，离场沿正常页面滚动，避免下一层背景遮住模型。原始 Blender / GLB / 查看器没有变动。

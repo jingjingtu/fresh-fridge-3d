@@ -17,23 +17,24 @@
 </head>
 <body>
   <div class="stage" id="stage" aria-hidden="true"><div class="stage-glow"></div></div>
-  <div class="render-stage" id="render-stage"><canvas id="fridge-canvas" aria-label="随滚动连续缩放和开门的三维冰箱"></canvas></div>
   <svg id="locator" class="locator" aria-hidden="true"><path id="locator-line"/></svg>
   <div id="food-note" class="food-note" hidden><span class="food-note-mark"></span><div><strong>菠菜 · 还有 1 天到期</strong><span>原位置：冷藏 · 中层</span></div></div>
 
   <header class="nav" id="nav">
     <a href="#home" class="wordmark" aria-label="鲜有数首页"><svg viewBox="0 0 28 36" aria-hidden="true"><rect x="3" y="2" width="22" height="32" rx="7"/><path d="M3 14h22M9 7v4m0 8v7"/></svg><span>鲜有数<small>FRESH KNOWS</small></span></a>
-    <nav class="nav-links" aria-label="章节导航"><a href="#receipt">小票入库</a><a href="#priority">到期提醒</a><a href="#app-showcase">App 体验</a></nav>
-    <button class="button light nav-cta" data-demo="batch">试试拍小票<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8h12l-1 9H5zM7 8V6a3 3 0 0 1 6 0v2"/></svg></button>
+    <nav class="nav-links" aria-label="章节导航"><a href="#receipt">轻松录入</a><a href="#priority">到期提醒</a><a href="#app-showcase">App 体验</a></nav>
+    <a class="button light nav-cta" href="#app-showcase">体验鲜有数 <span aria-hidden="true">↗</span></a>
   </header>
 
   <main id="story">
+    <div class="render-stage" id="render-stage"><canvas id="fridge-canvas" aria-label="随滚动连续缩放和开门的三维冰箱"></canvas></div>
     <section class="chapter hero" id="home" aria-labelledby="hero-title">
       <div class="hero-copy">
         <p class="eyebrow hero-enter">今天先吃什么？ · FRESH KNOWS</p>
         <h1 id="hero-title"><span class="title-mask"><span>新鲜，</span></span><span class="title-mask"><span>自有数。</span></span></h1>
-        <p class="hero-description hero-enter">小票拍一张，食材一起记。<br>还有几天到期，打开就有数。</p>
-        <a class="button hero-button hero-enter" href="#receipt">小票拍一张<span class="button-spark" aria-hidden="true">✳</span></a>
+        <p class="hero-description hero-enter">拍一下，说一句，或拍张小票。<br>轻松记下来，到期心里有数。</p>
+        <a class="button hero-button hero-enter" href="#open">打开一点新鲜 <span class="button-spark" aria-hidden="true">↘</span></a>
+        <div class="hero-entry-links hero-enter" aria-label="三种录入方式"><a href="#receipt" data-intake-link="photo">拍食材</a><a href="#receipt" data-intake-link="receipt">拍小票</a><a href="#receipt" data-intake-link="voice">说一句</a></div>
       </div>
       <div class="hero-sticker hero-enter"><span>今天也要</span><strong>好好吃饭</strong><svg viewBox="0 0 80 24" aria-hidden="true"><path d="M4 16Q35 1 75 11M10 22Q38 12 68 17"/></svg></div>
       <div class="orbit-ring" aria-hidden="true"></div>
@@ -43,30 +44,25 @@
       <span class="big-en" aria-hidden="true">FRESH KNOWS</span>
     </section>
 
-    <section class="receipt-story" id="receipt" aria-labelledby="receipt-title">
-      <div class="receipt-story-copy"><p class="eyebrow">01 / ONE RECEIPT. ONE EDITABLE LIST.</p><h2 id="receipt-title">拍一张小票，<br>整张变<span class="underline">清单。</span></h2><p class="body-copy">刚买的一袋，不用一件件填。<br>小票里的食材、数量，先帮你整理好。</p><ol class="receipt-steps"><li><span>01</span> 拍下购物小票</li><li><span>02</span> 核对名称与数量</li><li><span>03</span> 一起确认入库</li></ol><button class="button" data-demo="receipt">亲手试试一张小票 <span aria-hidden="true">↗</span></button><p class="receipt-caption">先生成，再核对。到期日以包装标注为准，可稍后补。</p></div>
-      <div class="receipt-transformation"><div class="paper-wrap"><span class="paper-label">刚买好的新鲜</span><img src="/app/assets/sample-receipt.png" alt="示例超市小票，含番茄、鲜牛奶、菠菜、鸡蛋和购物袋" width="760" height="1090" loading="lazy"><span class="sample-tag">示例小票</span></div><div class="receipt-result"><p>从小票，到你的冰箱</p><h3>4 样食材，整理好了。</h3><ul><li><span>番茄</span><strong>3 个</strong></li><li><span>鲜牛奶</span><strong>1 瓶</strong></li><li><span>菠菜</span><strong>1 把</strong></li><li><span>鸡蛋</span><strong>6 个</strong></li></ul><div class="result-note">购物袋已排除 · 到期日待核对</div><button class="receipt-primary" data-demo="receipt">核对这份清单</button></div></div>
-    </section>
-
     <section class="chapter chapter-open" id="open" aria-labelledby="open-title">
       <div class="ribbon" aria-hidden="true"><svg viewBox="0 0 1440 200" preserveAspectRatio="none"><defs><path id="ribbon-path" d="M-280 90C130 5 460 188 810 118S1320 15 1720 72"/></defs><use href="#ribbon-path" class="ribbon-band"/><text dy="22"><textPath href="#ribbon-path" id="ribbon-text" startOffset="0">趁新鲜，好好吃。 FRESH KNOWS. 趁新鲜，好好吃。 FRESH KNOWS. 趁新鲜，好好吃。 FRESH KNOWS. </textPath></text></svg></div>
       <div class="chapter-copy left-copy">
-        <p class="eyebrow reveal">02 / BRING IT HOME. KEEP IT IN MIND.</p>
-        <h2 id="open-title" class="reveal">刚买回来的，<br><span class="underline">各有位置。</span></h2>
-        <p class="body-copy reveal">小票核对好，一起放进冰箱。<br>分批记录，清楚这一份是什么、放在哪。</p>
-        <div class="inline-facts reveal"><span>拍下小票</span><span>核对清单</span><span>确认入库</span></div>
-        <div class="copy-actions reveal"><button class="button outline" data-demo="batch">试试小票确认入库</button><small>同一种菜分批记，买入时间不清楚，也可以先留空。</small></div>
+        <p class="eyebrow reveal">01 / A LITTLE EFFORT. ALL THE FRESH.</p>
+        <h2 id="open-title" class="reveal">刚买的新鲜，<br><span class="underline">顺手就记好。</span></h2>
+        <p class="body-copy reveal">一袋食材、一张小票，或随口一句话。<br>用顺手的方式录入，新鲜都各有位置。</p>
+        <div class="entry-tickets reveal"><a href="#receipt" data-intake-link="photo"><span>01</span><strong>拍食材</strong><small>对着刚买的拍一下</small><b aria-hidden="true">↗</b></a><a href="#receipt" data-intake-link="receipt"><span>02</span><strong>拍小票</strong><small>整袋一起记下来</small><b aria-hidden="true">↗</b></a><a href="#receipt" data-intake-link="voice"><span>03</span><strong>说一句</strong><small>腾不出手也轻松</small><b aria-hidden="true">↗</b></a></div>
+        <div class="copy-actions reveal"><a class="text-link" href="#receipt">看看，怎么记都轻松 <span aria-hidden="true">↗</span></a></div>
       </div>
-      <div class="quiet-note">一袋入库，一眼找到。</div>
+      <div class="quiet-note"><span class="mini-spark">✳</span> 一袋入库，一眼找到。</div><span class="chapter-index" aria-hidden="true">01 — KEEP IT FRESH</span>
     </section>
 
     <section class="chapter chapter-priority" id="priority" aria-labelledby="priority-title">
       <div class="chapter-copy right-copy">
-        <p class="eyebrow reveal">03 / KNOW THE DAYS. KEEP IT FRESH.</p>
+        <p class="eyebrow reveal">02 / LESS GUESSING. MORE KNOWING.</p>
         <h2 id="priority-title" class="reveal">还有几天到期，<br><span class="serif-word">一眼就有数。</span></h2>
-        <p class="body-copy reveal">菠菜还有 1 天，牛奶还有 2 天。<br>把临期食材汇总提醒，先吃哪样更好安排。</p>
-        <div class="priority-chip reveal"><span class="leaf-symbol" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 3C9 2 3 7 5 15c8 3 14-3 15-12ZM4 21l9-12"/></svg></span><div><strong>菠菜 · 还有 1 天到期</strong><small>牛奶 · 还有 2 天到期</small></div></div>
-        <div class="copy-actions reveal"><button class="button outline" data-demo="reminder">查看食材到期提醒</button><small>根据核对过的到期日倒计时；未知日期另列待核对。</small></div>
+        <p class="body-copy reveal">不用翻袋子，也不用靠记性。<br>还有几天到期，先吃哪样，一起提醒你。</p>
+        <div class="expiry-tickets reveal" aria-label="示例到期提醒"><article><img src="/app/assets/spinach.webp" alt="" width="88" height="88" loading="lazy"><span>菠菜 · 还有</span><strong>01<small>天到期</small></strong><b>先吃这份新鲜</b></article><article><img src="/app/assets/milk.webp" alt="" width="88" height="88" loading="lazy"><span>鲜牛奶 · 还有</span><strong>02<small>天到期</small></strong><b>明天也记得看看</b></article></div>
+        <div class="copy-actions reveal"><a class="text-link" href="#app-showcase" data-app-page="reminder">在 App 看看提醒 <span aria-hidden="true">↗</span></a><small>日期核对后再倒计时；未知日期单独待核对。</small></div>
       </div>
       <span class="outline-word" aria-hidden="true">FRESH FIRST</span>
     </section>
@@ -74,39 +70,59 @@
     <section class="chapter chapter-meal" id="meal" aria-labelledby="meal-title">
       <div class="wave" aria-hidden="true"><svg viewBox="0 0 1440 250" preserveAspectRatio="none"><path d="M-80 100C180 10 350 20 590 100S1000 205 1240 100 1470 30 1530 65"/></svg></div>
       <div class="chapter-copy left-copy">
-        <p class="eyebrow reveal">04 / FINISH IT. KEEP THE LIST IN SYNC.</p>
-        <h2 id="meal-title" class="reveal">吃完了，<br><span class="underline">清单也跟上。</span></h2>
-        <p class="body-copy reveal">点“吃完了”，提醒和清单一起更新。<br>点“我知道了”，只收起提醒，食材还在。</p>
-        <div class="meal-actions reveal"><button class="button" data-demo="reminder">试试吃完后的同步</button><p class="recipe-tease" id="inventory-status"><span>示例库存</span><span>菠菜 1 把 · 鸡蛋 6 个</span></p><button class="text-link" data-demo="recipe">想做一餐？看看菠菜和鸡蛋的搭配 <span aria-hidden="true">↗</span></button></div>
+        <p class="eyebrow reveal">03 / EAT WELL. FEEL GOOD.</p>
+        <h2 id="meal-title" class="reveal">趁着新鲜，<br><span class="underline">好好吃掉。</span></h2>
+        <p class="body-copy reveal">今晚，就从冰箱里已有的开始。<br>吃完顺手记一笔，清单和提醒一起更新。</p>
+        <div class="meal-actions reveal"><div class="meal-note"><span class="note-pin" aria-hidden="true"></span><span class="note-label">TONIGHT'S LITTLE PLAN</span><strong>菠菜 × 鸡蛋</strong><p>一顿简单的好饭，刚刚好。</p><div class="note-foods" aria-hidden="true"><img src="/app/assets/spinach.webp" width="100" height="100" alt="" loading="lazy"><span>＋</span><img src="/app/assets/eggs.webp" width="100" height="100" alt="" loading="lazy"></div></div><p class="recipe-tease" id="inventory-status"><span>示例库存</span><span>菠菜 1 把 · 鸡蛋 6 个</span></p><a class="text-link" href="#app-showcase" data-app-page="reminder">吃完了，顺手记一笔 <span aria-hidden="true">↗</span></a></div>
       </div>
       <div class="meal-stamp" aria-hidden="true"><svg viewBox="0 0 120 120"><defs><path id="stamp-circle" d="M60,60m-45,0a45,45 0 1,1 90,0a45,45 0 1,1-90,0"/></defs><text><textPath href="#stamp-circle">EAT WELL · LIVE FRESH · EAT WELL · LIVE FRESH · </textPath></text><path d="M39 65q21 31 42 0M44 49v5m32-5v5"/></svg></div>
     </section>
 
     <section class="chapter chapter-handoff" id="app" aria-labelledby="app-title">
-      <div class="dock-orbit" aria-hidden="true"><span>YOUR FRIDGE. YOUR EVERYDAY.</span></div>
+      <div class="dock-frame" id="dock-frame" aria-hidden="true"><span class="dock-caption">FRESH KNOWS / ALWAYS WITH YOU</span><span class="dock-word">Fresh,<br>every day.</span><span class="dock-floor"></span><span class="dock-footer">装得下新鲜，也装得下日常。 <b>✳</b></span></div>
       <div class="chapter-copy right-copy">
-        <p class="eyebrow reveal">FROM THIS FRIDGE, INTO YOUR DAY.</p>
+        <p class="eyebrow reveal">04 / YOUR FRIDGE. YOUR EVERYDAY.</p>
         <h2 id="app-title" class="reveal">把这一台，<br>装进<span class="underline">你的日常。</span></h2>
-        <p class="body-copy reveal">从大冰箱里的新鲜，到手心里的小记录。<br>入库、清单、提醒，连成一段轻松的日常。</p>
-        <div class="copy-actions reveal"><a class="button" href="#app-showcase">往下，亲手试一遍 <span aria-hidden="true">↓</span></a><small>从小票入库，到清单与到期提醒</small></div>
+        <p class="body-copy reveal">记下刚买好的，提醒快到期的。<br>从家里的冰箱，到手心里的日常。</p>
+        <div class="copy-actions reveal"><a class="button" href="#receipt">换个方式，轻松记 <span aria-hidden="true">↓</span></a><small>拍照、语音、小票，都在这里。</small></div>
       </div>
     </section>
   </main>
 
+
+  <section class="intake-studio" id="receipt" aria-labelledby="receipt-title">
+    <div class="intake-topline"><span>LESS INPUT. MORE LIVING.</span><span>01 / RECORD THE FRESH</span></div>
+    <div class="intake-heading"><h2 id="receipt-title">怎么记，<br>都<span>轻松。</span></h2><div><p>刚买的一大袋，不必变成一长串待办。<br>拍一下，说一句，新鲜顺手就记好。</p><span class="hand-note">把时间，留给好好生活 <svg viewBox="0 0 100 36" aria-hidden="true"><path d="M3 6q45 35 89 8m-16-5 19 4-10 16"/></svg></span></div></div>
+    <div class="intake-layout">
+      <div class="intake-methods" role="tablist" aria-label="录入方式">
+        <button type="button" role="tab" id="tab-photo" aria-controls="intake-preview" aria-selected="false" tabindex="-1" data-intake="photo"><span class="method-number">01</span><div><h3>拍食材</h3><p>刚买的，一起入镜。</p></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h4l2-3h4l2 3h4v15H4z"/><circle cx="12" cy="13" r="4"/></svg></button>
+        <button type="button" role="tab" id="tab-receipt" aria-controls="intake-preview" aria-selected="true" data-intake="receipt"><span class="method-number">02</span><div><h3>拍小票 <small>整袋一起记</small></h3><p>一张小票，一份食材清单。</p></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v19l-3-2-4 2-4-2-3 2zM9 8h6M9 12h6M9 16h3"/></svg></button>
+        <button type="button" role="tab" id="tab-voice" aria-controls="intake-preview" aria-selected="false" tabindex="-1" data-intake="voice"><span class="method-number">03</span><div><h3>说一句</h3><p>“三个番茄，一瓶牛奶。”</p></div><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3m-3 0h6"/></svg></button>
+      </div>
+      <div class="intake-preview" id="intake-preview" role="tabpanel" aria-labelledby="tab-receipt" tabindex="0" data-mode="receipt">
+        <span class="preview-kicker">A LITTLE PEEK / 流程示意</span>
+        <div class="intake-source" id="intake-source"></div>
+        <span class="intake-arrow" aria-hidden="true">↘</span>
+        <div class="intake-result"><span class="result-check" aria-hidden="true">✓</span><span id="intake-result-label">从小票，到你的冰箱</span><h3 id="intake-result-title">4 样食材，整理好了。</h3><ul id="intake-result-items"></ul><p id="intake-result-note">购物袋已排除 · 到期日待核对</p><a href="#app-showcase" id="intake-try" data-app-entry="receipt">去 App 试试拍小票 <span aria-hidden="true">↗</span></a></div>
+        <span class="preview-footer">先整理，再核对，最后一起记好。</span>
+      </div>
+    </div>
+    <div class="intake-bottom"><span>一眼看懂，顺手记下。<br><small>上方为轻量流程展示，不会改动你的库存。</small></span><a class="text-link" href="#app-showcase">再看看，能用来做什么 <span aria-hidden="true">↓</span></a></div>
+  </section>
+  <div class="brand-divider" aria-hidden="true"><span>GOOD FOOD.</span><i>✳</i><span>LESS WASTE.</span><i>✳</i><span>FRESH KNOWS.</span></div>
+
   <section class="app-showcase" id="app-showcase" aria-labelledby="showcase-title">
-    <div class="showcase-heading"><div><p class="eyebrow">THE APP / INTERACTIVE PROTOTYPE</p><h2 id="showcase-title">看过了，现在用一用。</h2><p>拍小票，整批确认；看剩余天数，吃完随手记。这里与上方演示共享库存。</p></div><a class="button outline" href="/app/?view=single" id="standalone-app" target="_blank" rel="noopener noreferrer">单独打开 App <span aria-hidden="true">↗</span></a></div>
-    <ol class="app-journey" aria-label="App 体验顺序"><li><span>01</span> 首页看库存</li><li><span>02</span> 拍小票整批入库</li><li><span>03</span> 清单随手查</li><li><span>04</span> 到期天数与吃完同步</li></ol>
-    <div class="app-frame" id="app-frame"><div class="embed-loading" id="embed-loading"><span class="embed-fridge" aria-hidden="true">FRESH<br>KNOWS.</span><p id="embed-message">App 原型将在这里展开。</p><button class="button outline" id="load-app">加载可交互 App</button></div><iframe id="app-embed" title="鲜有数 App：小票整批入库、食材清单与到期天数" data-src="/app/?embedded=1" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" loading="lazy"></iframe></div>
-    <p class="showcase-note">基于你提供的 <a href="https://zhaizhiqiang1993-art.github.io/fridge-buddy-showcase/" target="_blank" rel="noopener noreferrer">冰箱搭子 App 原型 ↗</a> 整合。当前为可交互演示；图片在你的设备上识别，库存保存在当前浏览器。提醒为样式预览，未发送系统通知。</p>
+    <div class="showcase-heading"><div><p class="eyebrow">IN YOUR POCKET / THE APP</p><h2 id="showcase-title">新鲜生活，<span>就在手边。</span></h2><p>拍食材、拍小票、说一句，都有入口。想亲手试，再从这里开始。</p></div><a class="button outline" href="/app/?view=single" id="standalone-app" target="_blank" rel="noopener noreferrer">单独打开 App <span aria-hidden="true">↗</span></a></div>
+    <ol class="app-journey" aria-label="App 体验顺序"><li><span>01</span> 首页看库存</li><li><span>02</span> 三种方式录入</li><li><span>03</span> 清单随手查</li><li><span>04</span> 到期天数与吃完同步</li></ol>
+    <div class="app-frame" id="app-frame"><div class="embed-loading" id="embed-loading"><span class="embed-fridge" aria-hidden="true">FRESH<br>KNOWS.</span><p id="embed-message">App 原型将在这里展开。</p><button class="button outline" id="load-app">加载可交互 App</button></div><iframe id="app-embed" title="鲜有数 App：小票整批入库、食材清单与到期天数" data-src="/app/?embedded=1" referrerpolicy="no-referrer" allow="microphone" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" loading="lazy"></iframe></div>
+    <div class="app-quick-entry" aria-label="直接体验录入"><button data-app-entry="photo">拍食材 <span>↗</span></button><button data-app-entry="receipt">拍小票 <span>↗</span></button><button data-app-entry="voice">说一句 <span>↗</span></button><button data-app-page="reminder">到期提醒 <span>↗</span></button></div><p class="showcase-note">基于你提供的 <a href="https://zhaizhiqiang1993-art.github.io/fridge-buddy-showcase/" target="_blank" rel="noopener noreferrer">冰箱搭子 App 原型 ↗</a> 整合。当前为可交互演示；小票照片在设备上读字，拍食材为流程演示；语音支持情况依浏览器而定，库存保存在当前浏览器。提醒为样式预览，未发送系统通知。</p>
   </section>
 
-  <section class="product-plan" aria-labelledby="plan-title"><div class="plan-intro"><p class="eyebrow">BUILD THE LOOP. THEN MAKE IT EASIER.</p><h2 id="plan-title">录入更省事，<br>到期更有数。</h2><p>先把两件事做好：小票整批录入、明确的到期倒计时。<br>再用真实试用，验证是否减少漏记和遗忘。</p><p class="team-line">产品 1 · 设计 1 · 前端 2 · 后端 2 · 测试与数据 1</p></div><ol class="plan-steps"><li><span>01 / 核心体验</span><h3>一张小票，整批核对入库。</h3><p>识别名称与数量，排除购物袋等非食材项；拿不准的可修改，核对后再确认。</p></li><li><span>02 / 核心体验</span><h3>还有几天到期，直接说清楚。</h3><p>已核对日期显示剩余天数；未知日期单独待核对。“吃完了”同步清单，还能撤销。</p></li><li><span>03 / 验证与迭代</span><h3>用试用数据，找到下一步。</h3><p>记录完成一张小票所需时间、字段修改次数与提醒后的处理情况，再决定迭代优先级。</p></li></ol><div class="proposal-links"><a class="button outline" href="/deliverables/鲜有数_立项提案_成品.docx" download>下载更新后的立项提案 ↗</a><details><summary>我们如何理解与竞品的差异</summary><p>小票识别和临期提醒已见于 <a href="https://apps.apple.com/cn/app/%E6%9C%89%E8%8F%9C-%E6%8B%8D%E7%85%A7%E5%BD%95%E5%85%A5%E7%9A%84%E5%86%B0%E7%AE%B1%E9%A3%9F%E6%9D%90%E7%AE%A1%E7%90%86-%E4%BF%9D%E8%B4%A8%E6%9C%9F%E6%8F%90%E9%86%92/id6762616602?platform=watch" target="_blank" rel="noopener">有菜</a>、<a href="https://apps.apple.com/us/app/%E9%B2%9C%E5%AD%98/id6817602445" target="_blank" rel="noopener">鲜存</a> 的官方介绍。鲜有数的提案重点是把“整批核对 → 到期倒计时 → 吃完同步”做成连贯、少操作的体验，而非宣称某个功能市场独有。实际录入效率与提醒效果仍需真实试用验证。</p></details></div></section>
+  <section class="product-plan" aria-labelledby="plan-title"><div class="plan-intro"><p class="eyebrow">BUILD THE LOOP. THEN MAKE IT EASIER.</p><h2 id="plan-title">录入更省事，<br>到期更有数。</h2><p>先把两件事做好：顺手录入、明确的到期倒计时。<br>再用真实试用，验证是否减少漏记和遗忘。</p><p class="team-line">产品 1 · 设计 1 · 前端 2 · 后端 2 · 测试与数据 1</p></div><ol class="plan-steps"><li><span>01 / 顺手记</span><h3>拍一下，说一句，一起记好。</h3><p>拍食材、语音和小票，给不同场景一个顺手的入口。小票整理名称与数量，核对后整批入库。</p></li><li><span>02 / 核心体验</span><h3>还有几天到期，直接说清楚。</h3><p>已核对日期显示剩余天数；未知日期单独待核对。“吃完了”同步清单，还能撤销。</p></li><li><span>03 / 验证与迭代</span><h3>用试用数据，找到下一步。</h3><p>记录完成一张小票所需时间、字段修改次数与提醒后的处理情况，再决定迭代优先级。</p></li></ol><div class="proposal-links"><a class="button outline" href="/deliverables/鲜有数_立项提案_成品.docx" download>下载更新后的立项提案 ↗</a><details><summary>我们如何理解与竞品的差异</summary><p>小票识别和临期提醒已见于 <a href="https://apps.apple.com/cn/app/%E6%9C%89%E8%8F%9C-%E6%8B%8D%E7%85%A7%E5%BD%95%E5%85%A5%E7%9A%84%E5%86%B0%E7%AE%B1%E9%A3%9F%E6%9D%90%E7%AE%A1%E7%90%86-%E4%BF%9D%E8%B4%A8%E6%9C%9F%E6%8F%90%E9%86%92/id6762616602?platform=watch" target="_blank" rel="noopener">有菜</a>、<a href="https://apps.apple.com/us/app/%E9%B2%9C%E5%AD%98/id6817602445" target="_blank" rel="noopener">鲜存</a> 的官方介绍。鲜有数的提案重点是把“整批核对 → 到期倒计时 → 吃完同步”做成连贯、少操作的体验，而非宣称某个功能市场独有。实际录入效率与提醒效果仍需真实试用验证。</p></details></div></section>
 
   <aside id="chapter-dots" class="chapter-dots" aria-label="页面进度"><a href="#home" class="current" aria-label="首屏，新鲜自有数"><span>新鲜</span></a><a href="#open" aria-label="一袋入库"><span>入库</span></a><a href="#priority" aria-label="到期提醒章节"><span>提醒</span></a><a href="#meal" aria-label="吃完同步"><span>同步</span></a><a href="#app" aria-label="进入 App 展示"><span>App</span></a></aside>
-  <footer class="footer" id="footer"><div class="footer-top"><p>让新鲜，被看见。<br><span>让好好吃饭，成为一件小事。</span></p><a class="button light" href="#home">再看一遍</a></div><div class="footer-wordmark">鲜有数<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8v104M8 60h104M23 23l74 74M23 97l74-74"/></svg></div><div class="footer-meta"><span>FRESH KNOWS · 趁新鲜，好好吃。</span><span>产品交互提案 · 本地示例数据</span></div></footer>
+  <footer class="footer" id="footer"><div class="footer-top"><p>让新鲜，被看见。<br><span>让好好吃饭，成为一件小事。</span></p><a class="button light" href="#home">再看一遍</a></div><div class="footer-wordmark">鲜有数<svg viewBox="0 0 120 120" aria-hidden="true"><path d="M60 8v104M8 60h104M23 23l74 74M23 97l74-74"/></svg></div><div class="footer-meta"><span>FRESH KNOWS · 趁新鲜，好好吃。</span><span>FRESH THINKING. EVERY DAY.</span></div></footer>
 
-  <dialog id="demo-dialog" aria-labelledby="dialog-title"><button id="close-dialog" class="close-dialog" aria-label="关闭弹窗"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button><div id="dialog-content"></div></dialog>
-  <div id="toast" class="toast" role="status" hidden><span id="toast-text"></span><button id="undo-action" hidden>撤销</button><button id="toast-close" aria-label="关闭提示">×</button></div>
   <noscript><p class="noscript">启用 JavaScript 后可观看三维滚动演示；页面文字可直接阅读。</p></noscript>
   <script type="module" src="/landing/main.js"></script>
 </body>
