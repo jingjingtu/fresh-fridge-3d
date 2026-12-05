@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {storyFrame} from './shared/storyboard.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {MeshoptDecoder} from 'meshoptimizer/decoder';
@@ -25,19 +26,20 @@ const entryTickets=document.querySelector('.chapter-open .entry-tickets'),sceneF
 const chapterCopies=chapters.slice(1).map(section=>section.querySelector('.chapter-copy'));
 const links=[...document.querySelectorAll('.chapter-dots a')];
 const motion={p:0}, displayed={p:0};
+let storyIndex=0,storyLocal=0;
 const intro={amount:reduced?1:0};
 const desktops=[
   {x:.665,y:.535,h:.72,yaw:.42,roll:-.105,pitch:.035},
   {x:.61,y:.55,h:.73,yaw:.12,roll:0,pitch:.02},
   {x:.215,y:.57,h:.59,yaw:.10,roll:-.025,pitch:0},
-  {x:.78,y:.50,h:.64,yaw:.40,roll:.04,pitch:.01},
+  {x:.81,y:.30,h:.27,yaw:.30,roll:0,pitch:.01},
   {x:.28,y:.55,h:.43,yaw:.035,roll:0,pitch:.025},
 ];
 const mobiles=[
   {x:.60,y:.65,h:.40,yaw:.42,roll:-.075,pitch:.025},
   {x:.315,y:.80,h:.35,yaw:.08,roll:0,pitch:.01},
   {x:.43,y:.80,h:.33,yaw:.12,roll:-.025,pitch:0},
-  {x:.73,y:.80,h:.30,yaw:.42,roll:.04,pitch:.01},
+  {x:.79,y:.58,h:.18,yaw:.30,roll:0,pitch:.01},
   {x:.5,y:.74,h:.30,yaw:.035,roll:0,pitch:.015},
 ];
 const colors=['#d8ef71','#f7f6e9','#e4edf3','#deebba','#f7f6e9'].map(c=>new THREE.Color(c));
@@ -76,12 +78,32 @@ function resize(){
   if(renderer){renderer.setSize(width,height,false);camera.aspect=width/height;camera.updateProjectionMatrix()}
   wake();
 }
+function updateStoryCopy(){
+  const frame=storyFrame(storyIndex,storyLocal);
+  const hero=document.querySelector('.hero-copy'),heroOpacity=storyIndex===0?1-smooth((storyLocal-.68)/.10):0;
+  hero.style.opacity=heroOpacity;hero.style.visibility=heroOpacity>.001?'visible':'hidden';hero.inert=heroOpacity<.9;
+  chapterCopies.forEach((copy,index)=>{
+    const active=index+1===storyIndex;
+    const settled=storyIndex>1?smooth(1-Math.abs(displayed.p-motion.p)/.18):1;
+    const amount=active?(storyIndex===5?1:frame.opacity)*settled:0;
+    copy.style.opacity=amount;copy.style.visibility=amount>.001?'visible':'hidden';
+    copy.style.pointerEvents=amount>.9?'auto':'none';copy.inert=amount<.9;
+  });
+  for(const el of document.querySelectorAll('.packed-decoration,.packed-label'))el.style.opacity=storyIndex===2?frame.opacity:0;
+  const art=$('meal-art');if(art){if(width<900){const bottom=document.querySelector('.chapter-meal .chapter-copy').getBoundingClientRect().bottom;art.style.top=Math.max(height*.59,bottom+16)+'px';art.style.height=Math.max(150,height-Math.max(height*.59,bottom+16)-14)+'px'}else{art.style.top='';art.style.height=''}const a=storyIndex===4?frame.opacity*smooth((storyLocal-.04)/.12):0;art.style.opacity=a;art.style.visibility=a>.001?'visible':'hidden';art.style.transform=`translateY(${(1-a)*24}px)`;}
+  $('meal-dish-caption').style.display='none';
+  document.body.dataset.storyChapter=chapters[storyIndex].id;
+}
 function setupScroll(){
   const updateProgress=()=>{
     const y=scrollY;let i=0;while(i<chapters.length-2&&y>=chapters[i+1].offsetTop)i++;
     const from=chapters[i].offsetTop,to=chapters[i+1].offsetTop;
-    motion.p=clamp(i+(y-from)/Math.max(1,to-from),0,chapters.length-1);
+    storyIndex=i;storyLocal=clamp((y-from)/Math.max(1,to-from),0,1);
+    motion.p=storyFrame(i,storyLocal).progress;
+    if(y>=chapters.at(-1).offsetTop){storyIndex=5;storyLocal=clamp((y-chapters.at(-1).offsetTop)/height,0,1);motion.p=5;}
+    updateStoryCopy();
     if(ready&&!visible){displayed.p=motion.p;applyPose(displayed.p,performance.now()/1000)}
+    $('render-stage').style.visibility=y>=$('story').offsetHeight?'hidden':'visible';
     $('nav').classList.toggle('scrolled',y>60);wake();
   };
   ScrollTrigger.create({trigger:'#story',start:'top top',end:'bottom bottom',onUpdate:updateProgress,onRefresh:updateProgress});
@@ -94,7 +116,7 @@ function setupScroll(){
       const target=document.getElementById(decodeURIComponent(initialHash.slice(1)));
       if(!target)return;
       ScrollTrigger.refresh();
-      if(target.classList.contains('chapter'))window.scrollTo({top:target.offsetTop+(target.id==='packed'?target.offsetHeight*.42:0),behavior:'instant'});
+      if(target.classList.contains('chapter'))window.scrollTo({top:target.offsetTop+(target.id==='home'?0:target.offsetHeight*.18),behavior:'instant'});
       else target.scrollIntoView({behavior:'instant',block:'start'});
       ScrollTrigger.update();wake();
     };
@@ -102,9 +124,6 @@ function setupScroll(){
     if(document.readyState==='complete')afterLoad();else window.addEventListener('load',afterLoad,{once:true});
   }
   if(!reduced){
-    for(const section of chapters.slice(1)){
-      gsap.from(section.querySelectorAll('.reveal'),{y:28,opacity:0,duration:.85,stagger:.09,ease:'power2.out',scrollTrigger:{trigger:section,start:'top 76%',toggleActions:'play none none reverse'}});
-    }
     gsap.from('.footer-wordmark',{y:40,duration:1,ease:'power2.out',scrollTrigger:{trigger:'#footer',start:'top 80%'}});
   }
   window.addEventListener('scroll',wake,{passive:true});
@@ -269,7 +288,7 @@ function applyPose(storyP,t){
   if(width<900){
     let reserve=0;
     chapterCopies.forEach((copy,index)=>{
-      if(copy.closest('.chapter-packed,.chapter-handoff'))return;
+      if(copy.closest('.chapter-packed,.chapter-handoff,.chapter-meal')||index+1!==storyIndex)return;
       const enter=smooth((storyP-(index+1-.20))/.15);if(!enter)return;
       const bottom=copy.getBoundingClientRect().bottom+24;
       reserve=Math.max(reserve,Math.max(0,bottom/height-(pose.y-pose.h*.5))*enter);
@@ -286,13 +305,17 @@ function applyPose(storyP,t){
     pose.h=THREE.MathUtils.lerp(pose.h,box.height*.64/height,dock);
   }
   const scale=pose.h*vh/modelHeight;
-  if(storyP>3.25&&!dishLoading)loadDish();
+  // The supplied dish illustration has its own editorial stage.
   const manual=(1-smooth(p/.70))*(dragAngle+hover.angle);
   const drift=!reduced&&p<.85?Math.sin(t*.46)*.095*(1-smooth(p/.85)):0;
   place.position.set((pose.x-.5)*vw,-(pose.y-.5)*vh-(1-intro.amount)*.65,0);
   place.scale.setScalar(scale);place.rotation.set(pose.pitch,pose.yaw+manual+drift,pose.roll);
   doorAngle=smooth((p-.20)/.54)*(1-smooth((p-2.70)/.26))*maxAngle;
   mainDoor.rotation.y=doorAngle;freezerDoor.rotation.y=doorAngle;
+  if(width<900&&storyIndex===4){
+    const bottom=document.querySelector('.chapter-meal .chapter-copy').getBoundingClientRect().bottom;
+    const minY=(bottom+16+height*pose.h*.5)/height;place.position.y=-((Math.max(pose.y,minY))-.5)*vh;
+  }
   if(width<900&&storyP>3.60&&storyP<4.60){
     const weight=smooth((storyP-3.60)/.20)*(1-smooth((storyP-4.50)/.10));
     for(let iteration=0;iteration<2;iteration++){
@@ -304,14 +327,25 @@ function applyPose(storyP,t){
     }
   }
   drawer.position.copy(drawerRest);drawer.position.z+=drawerOffset(p);
+  if(width<900&&(storyIndex===1||storyIndex===3)){
+    const top=chapterCopies[storyIndex-1].getBoundingClientRect().bottom+16;
+    const bottom=height-18;
+    for(let attempt=0;attempt<3;attempt++){
+      scene.updateMatrixWorld(true);const r=projectedBounds([cabinet,mainDoor,freezerDoor,drawer]);
+      const ratio=Math.min(1,Math.max(80,bottom-top)/(r.bottom-r.top),(width-28)/(r.right-r.left));
+      place.scale.multiplyScalar(ratio*.995);
+      scene.updateMatrixWorld(true);const b=projectedBounds([cabinet,mainDoor,freezerDoor,drawer]);
+      place.position.x+=(width*.5-(b.left+b.right)*.5)/width*vw;
+      place.position.y-=((top+bottom)*.5-(b.top+b.bottom)*.5)/height*vh;
+    }
+  }
   foodEntries.forEach((entry,index)=>{const state=foodPosition(index,entry.rest,p,width<900,true);entry.node.position.fromArray(state.position)});
-  placeMeal(storyP,vh,vw);
+  if(dishPlace)dishPlace.visible=false;
   focusAmount=smooth((p-1.73)/.27)*(1-smooth((p-2.13)/.50));
-  const f=focusAmount;
+  const f=focusAmount*(storyIndex===3?storyFrame(storyIndex,storyLocal).opacity:0);
   spinach.visible=true;
-  if(f>0){spinach.position.copy(spinRest);spinach.position.z=THREE.MathUtils.lerp(spinRest.z,1.08,smooth(f/.62))}
-  if(f>.62)spinach.position.lerp(new THREE.Vector3(-.80,1.14,1.55),smooth((f-.62)/.38));
-  if(!reduced&&f>.97)spinach.position.y+=Math.sin(t*1.3)*.010*smooth((f-.97)/.03);
+  // Keep the reminder ingredient on its shelf; the halo marks its location.
+  // Food only travels through the dedicated loading/unloading path.
   halo.visible=f>.05&&spinach.visible;halo.material.opacity=.8*smooth(f/.25);
   innerLight.intensity=.35*scale*scale*smooth(doorAngle/maxAngle);
   shadow.position.x=place.position.x+.1*scale;shadow.position.y=place.position.y-modelHeight*scale*.51;
@@ -324,15 +358,9 @@ function applyPose(storyP,t){
   for(const element of [entryTickets,sceneFeedback]){element.style.opacity=String(controlsOpacity);element.inert=controlsOpacity<.01;element.setAttribute('aria-hidden',String(controlsOpacity<.01))}
   entryTickets.style.pointerEvents=controlsOpacity>.9?'auto':'none';
   document.querySelectorAll('[data-intake-step]').forEach((step,i)=>step.classList.toggle('active',i===(p<.78?0:p<1.46?1:2)));
-  $('dock-frame').style.opacity=String(smooth((storyP-4.48)/.12));
-  const priorityOpacity=smooth((p-1.94)/.075);
-  chapterCopies.forEach((copy,index)=>{
-    const amount=copy.closest('.chapter-handoff')?smooth((storyP-4.80)/.18):copy.closest('.chapter-meal')?smooth((storyP-3.72)/.16):copy.closest('.chapter-packed')?smooth((storyP-2.18)/.12)*(1-smooth((storyP-2.70)/.06)):
-      width<900?smooth((storyP-(index+1-.02))/.02):(copy.closest('.chapter-priority')?priorityOpacity:1);
-    copy.style.opacity=String(amount);copy.style.pointerEvents=amount>.9?'auto':'none';copy.inert=amount<.01;
-  });
+  $('dock-frame').style.opacity=String(storyIndex===5?1:0);
+  updateStoryCopy();
   if(bg!==lastBg){$('stage').style.backgroundColor=bg;document.body.style.backgroundColor=bg;lastBg=bg}
-  document.querySelectorAll('.packed-decoration,.packed-label').forEach(el=>{el.style.opacity=String(smooth((storyP-2.22)/.16)*(1-smooth((storyP-2.68)/.10)))});
   const chapter=Math.min(chapters.length-1,Math.round(storyP));
   if(chapter!==lastChapter){links.forEach((l,i)=>l.classList.toggle('current',i===chapter));lastChapter=chapter}
   $('drag-handle').style.opacity=String(1-smooth(p/.4));$('drag-handle').style.pointerEvents=p<.4?'auto':'none';
@@ -375,7 +403,7 @@ document.querySelectorAll('a[href^="#"]').forEach(link=>{
   const href=link.getAttribute('href'),section=$(href.slice(1));if(!section?.classList.contains('chapter'))return;
   link.addEventListener('click',e=>{
     e.preventDefault();stopIntro();if(location.hash!==href)history.pushState(null,'',href);
-    window.scrollTo({top:section.offsetTop+(section.id==='packed'?section.offsetHeight*.42:0),behavior:reduced?'instant':'smooth'});
+    window.scrollTo({top:section.offsetTop+(section.id==='home'?0:section.offsetHeight*.18),behavior:reduced?'instant':'smooth'});
   });
 });
 $('play-intro').addEventListener('click',()=>{
@@ -409,7 +437,7 @@ subscribe(()=>{demo=snapshot();wake()});
 // Lightweight overview: changing a method only changes the illustration, never inventory.
 const intakeModes={
   photo:{title:'这一袋，一起记下来。',label:'从照片，到食材清单',rows:[['番茄','3 个'],['鲜牛奶','1 瓶'],['西兰花','1 颗']],note:'照片流程示意 · 核对后再入库',cta:'去 App 试试拍食材',source:'<div class="photo-card"><div class="viewfinder"><img src="/app/assets/tomatoes.webp" alt="番茄" width="170" height="170"><img src="/app/assets/milk.webp" alt="鲜牛奶" width="150" height="190"><img src="/app/assets/broccoli.webp" alt="西兰花" width="160" height="160"><i></i></div><span>刚买回来的新鲜</span><b>✳</b></div>'},
-  receipt:{title:'4 样食材，整理好了。',label:'从小票，到你的冰箱',rows:[['番茄','3 个'],['鲜牛奶','1 瓶'],['菠菜','1 把'],['鸡蛋','6 个']],note:'购物袋已排除 · 到期日待核对',cta:'去 App 试试拍小票',source:'<div class="receipt-paper"><span>ONE RECEIPT. ONE LIST.</span><img src="/app/assets/sample-receipt.png" alt="示例购物小票" width="760" height="1090" loading="lazy"><small>示例小票</small></div>'},
+  receipt:{title:'4 样食材，整理好了。',label:'从小票，到你的冰箱',rows:[['番茄','3 个'],['鲜牛奶','1 瓶'],['菠菜','1 把'],['鸡蛋','6 个']],note:'购物袋已排除 · 到期日待核对',cta:'去 App 试试拍小票',source:'<div class="receipt-paper"><span>ONE RECEIPT. ONE LIST.</span><div class="receipt-typeset"><span class="receipt-brand">鲜有数 · 生活超市</span><small>购物小票 / 演示样例</small><div class="receipt-rule"></div><div class="receipt-item"><b>商品</b><b>数量</b></div><div class="receipt-item"><span>番茄</span><span>3 个</span></div><div class="receipt-item"><span>鲜牛奶</span><span>1 瓶</span></div><div class="receipt-item"><span>菠菜</span><span>1 把</span></div><div class="receipt-item"><span>鸡蛋</span><span>6 个</span></div><div class="receipt-item receipt-excluded"><span>购物袋</span><span>已排除</span></div><div class="receipt-rule"></div><strong>4 样食材</strong><div class="receipt-barcode" aria-hidden="true"></div><small>一张拍好，整袋记好</small></div><small>示例小票</small></div>'},
   voice:{title:'听见了，也记好了。',label:'从一句话，到一份清单',rows:[['番茄','3 个'],['鲜牛奶','1 瓶']],note:'语音流程示意 · 识别后可修改',cta:'去 App 试试说一句',source:'<div class="voice-card"><span>JUST SAY IT.</span><div class="voice-wave" aria-hidden="true">'+Array.from({length:23},(_,i)=>'<i style="--bar:'+([18,32,48,23,66,44,78][i%7])+'px"></i>').join('')+'</div><p>“三个番茄，<br>一瓶牛奶。”</p><span class="voice-caption">说一句，新鲜就有数。</span></div>'}
 };
 const siteBase=typeof __SITE_BASE__!=='undefined'?__SITE_BASE__:'/';

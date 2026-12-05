@@ -125,3 +125,9 @@
 .large-type .due-countdown{font-size:16px}.large-type .finish-btn{font-size:16px}
 .large-type .entry-choices button,.large-type .profile-entry{font-size:16px}
 @media(max-width:680px){.embedded-view .studio-head{display:none}.embedded-view .device-grid{padding:0;min-height:100dvh}.home-scroll .fridge-stage{height:280px}.home-scroll .fridge-toggle{height:280px}}
+
+/* Reserve a consistent trailing area for the select chevron in every form. */
+.receipt-host select,.profile-fields select,.sheet select{appearance:none;-webkit-appearance:none;padding:12px 42px 12px 14px!important;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%23526c51' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;background-repeat:no-repeat!important;background-position:right 14px center!important;background-size:16px!important;min-height:48px}
+.receipt-host .receipt-date-fields{grid-template-columns:minmax(0,1.1fr) minmax(114px,.9fr);gap:12px}
+.receipt-host .receipt-edit-row{padding-block:18px}.receipt-host .receipt-edit-row label{gap:8px}
+.receipt-host .receipt-buttons{bottom:0;padding:14px 0 12px;box-shadow:0 -14px 18px #f7f9f4}

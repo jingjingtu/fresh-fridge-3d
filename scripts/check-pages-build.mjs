@@ -20,5 +20,5 @@ const viewerJS=await fs.readFile(path.join(root,viewerScript.slice(base.length))
 assert.ok(viewerJS.includes(base+'model/models/'));
 assert.ok(viewerJS.includes('fresh-fridge.preview.glb'));
 await fs.access(path.join(root,'model/models/fresh-fridge.preview.glb'));
-assert.ok((await fs.readFile(path.join(root,'model/models/fresh-fridge.glb'))).equals(await fs.readFile('public/models/fresh-fridge.glb')),'Published studio model differs from original GLB');
+assert.ok((await fs.readFile(path.join(root,'model/models/fresh-fridge.glb'))).equals(await fs.readFile('public/models/supported/fresh-fridge.glb')),'Published studio model differs from supported GLB');
 console.log('Pages build: homepage, original model preview, based assets, App, downloads, OCR and share metadata verified.');

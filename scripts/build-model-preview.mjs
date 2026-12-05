@@ -12,7 +12,7 @@ const outDir=path.join(root,'landing/site/model');
 // Publish the original studio alongside the homepage, with its own asset scope.
 await build({root,base,publicDir:false,define:{__VIEWER_MODEL_FILE__:JSON.stringify('fresh-fridge.preview.glb')},build:{outDir,emptyOutDir:true}});
 await fs.mkdir(path.join(outDir,'models'),{recursive:true});
-await fs.copyFile(path.join(root,'public/models/fresh-fridge.glb'),path.join(outDir,'models/fresh-fridge.glb'));
-await fs.writeFile(path.join(outDir,'models/fresh-fridge.preview.glb'),await compressPreviewModel(path.join(root,'public/models/fresh-fridge.glb')));
+await fs.copyFile(path.join(root,'public/models/supported/fresh-fridge.glb'),path.join(outDir,'models/fresh-fridge.glb'));
+await fs.writeFile(path.join(outDir,'models/fresh-fridge.preview.glb'),await compressPreviewModel(path.join(root,'public/models/supported/fresh-fridge.glb')));
 await fs.copyFile(path.join(root,'public/favicon.svg'),path.join(outDir,'favicon.svg'));
 console.log(`Original model preview: ${base}`);

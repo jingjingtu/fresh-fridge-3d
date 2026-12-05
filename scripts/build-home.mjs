@@ -15,7 +15,7 @@ const dir=path.resolve(root,isolatedOutput||(publicDemo?'landing/site':'landing/
 await fs.mkdir(path.join(root,'landing/qa'),{recursive:true});
 await fs.mkdir(assets,{recursive:true});await fs.mkdir(path.join(appDir,'assets'),{recursive:true});
 const hash=b=>createHash('sha256').update(b).digest('hex').slice(0,10);
-const model=await fs.readFile(path.resolve(root,process.env.HOME_MODEL_SOURCE||'public/landing-assets/fresh-fridge.meshopt.glb'));
+const model=await fs.readFile(path.resolve(root,process.env.HOME_MODEL_SOURCE||'public/landing-assets/fresh-fridge-supported.meshopt.glb'));
 const modelName=`fresh-fridge.${hash(model)}.glb`;
 const dish=await fs.readFile(path.join(root,'public/landing-assets/cooked-dish.meshopt.glb'));
 const dishName=`cooked-dish.${hash(dish)}.glb`;

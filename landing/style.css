@@ -422,3 +422,76 @@ html{scroll-padding-top:0}.outline-word{max-width:100%;overflow:hidden}
  .chapter-meal .meal-note .note-label{display:none}
 }
 .chapter-meal .meal-stamp{display:none}
+
+/* One chapter, one reading plane. Stable intervals are defined in storyboard.js. */
+.render-stage{z-index:30}.nav{z-index:60}.chapter-dots{z-index:50}.drag-handle,.fridge-hover{z-index:40}
+.chapter:not(.hero):not(.chapter-handoff){height:190svh;min-height:1280px;display:block;padding:0}
+.chapter.chapter-handoff{height:110svh;min-height:740px}
+.chapter:not(.hero) .chapter-copy{position:fixed;top:clamp(110px,15vh,160px);left:5.5vw;right:auto;bottom:auto;width:38vw;max-width:650px;padding:0;transform:none;opacity:0;visibility:hidden;z-index:12}
+.chapter:not(.hero) .right-copy{left:57vw;width:37vw}
+.chapter .reveal{opacity:1;transform:none}
+.chapter .wave,.chapter .ribbon,.chapter-index,.outline-word{display:none}
+.chapter.chapter-packed .packed-copy{top:auto;bottom:5vh;left:50%;transform:translateX(-50%);width:80vw;max-width:850px;text-align:center}
+.chapter-packed .packed-copy h2{font-size:clamp(36px,3.5vw,58px)}
+.chapter .eyebrow{font-size:clamp(16px,1.2vw,23px);margin-bottom:20px}
+.chapter .body-copy{font-size:clamp(20px,1.55vw,29px);line-height:1.75}
+.chapter .copy-actions small{font-size:18px}
+.chapter .text-link{font-size:clamp(18px,1.3vw,24px)}
+.chapter-priority .expiry-tickets{margin-top:28px;gap:24px}
+.chapter-priority .expiry-tickets article{transform:none;margin:0;flex:1;min-width:0;border-radius:20px;padding:24px}
+.chapter-priority .expiry-tickets article>span,.chapter-priority .expiry-tickets b{font-size:clamp(16px,1.15vw,22px)}
+.chapter-priority .expiry-tickets strong{font-size:clamp(68px,7vw,115px)}
+.chapter-priority .expiry-tickets strong small{font-size:20px}
+.chapter-priority .copy-actions{margin-top:20px}.food-note{display:none!important}.locator{display:none}
+.hero-foot{display:none}.hero-entry-links{font-size:20px;margin-top:28px;gap:24px}.hero-entry-links a{min-height:44px}
+.chapter-meal .chapter-copy{width:43vw;max-width:680px}
+.chapter-meal .chapter-copy h2{font-size:clamp(46px,4.2vw,78px)}
+.chapter-meal .meal-note{margin-top:30px;max-width:100%;width:100%;padding:26px 30px;border:1px solid #244b3626;border-radius:20px;transform:none;background:#f7f6e9a8;box-shadow:none}
+.chapter-meal .meal-note .note-pin{display:none}.chapter-meal .meal-note .note-label{font-size:18px}
+.chapter-meal .meal-note>strong{font-size:clamp(23px,2vw,34px);white-space:normal}.chapter-meal .meal-note>p{font-size:18px}
+.meal-art{position:fixed;z-index:15;left:51vw;top:38vh;width:43vw;height:56vh;margin:0;display:flex;flex-direction:column;align-items:center;opacity:0;visibility:hidden;pointer-events:none}
+.meal-art img{display:block;width:100%;height:calc(100% - 100px);min-height:0;object-fit:contain;filter:drop-shadow(0 18px 18px #244b3612)}
+.meal-art figcaption{text-align:center;line-height:1.6}.meal-art figcaption>span{font-size:17px}.meal-art strong{display:block;font-family:'MiSans Heavy',sans-serif;font-size:36px}.meal-art small{font-size:18px;color:var(--muted)}
+.dock-frame{position:fixed;left:7vw;top:18vh;width:39vw;height:72vh;z-index:2}.dock-caption,.dock-word{display:none}
+.intake-preview{min-height:600px;padding:80px 30px 60px;display:grid;grid-template-columns:42% 1fr;gap:32px;align-items:center;border-radius:24px;background:#e8edda}
+.intake-source,.intake-result{position:relative;inset:auto!important;width:100%;height:auto;transform:none!important}
+.intake-result{padding:28px;border-radius:20px;box-shadow:0 15px 30px #244b3610}.intake-result h3{font-size:clamp(25px,2vw,36px)}
+.intake-result li{font-size:21px;padding:14px 0}.intake-result>span:not(.result-check),.intake-result>p,.intake-result>a{font-size:16px}
+.preview-kicker,.preview-footer{font-size:16px;left:30px}.intake-arrow{display:none}
+.receipt-paper{width:100%;transform:rotate(-3deg);padding:26px 20px 22px;background:#fffdf6;box-shadow:0 12px 25px #244b361a;clip-path:polygon(0 0,100% 0,100% 97%,96% 100%,92% 97%,88% 100%,84% 97%,80% 100%,76% 97%,72% 100%,68% 97%,64% 100%,60% 97%,56% 100%,52% 97%,48% 100%,44% 97%,40% 100%,36% 97%,32% 100%,28% 97%,24% 100%,20% 97%,16% 100%,12% 97%,8% 100%,4% 97%,0 100%)}
+.receipt-paper>img{max-height:390px;filter:none}.receipt-paper>span,.receipt-paper>small{display:none}
+.how-step{border-radius:18px!important;background:#fffdf5!important;padding:26px!important;box-shadow:0 9px 0 #244b3608}
+.how-date-states li{border-top:4px solid #a3b78d!important;border-radius:12px}.how-date-states li:nth-child(2){border-color:#dfac61!important}.how-date-states li:nth-child(4){border-color:#c9826a!important}
+@media(min-width:900px) and (max-height:800px){
+.chapter:not(.hero) .chapter-copy{top:110px}.chapter .chapter-copy h2{font-size:46px;margin-bottom:18px}.chapter .body-copy{font-size:20px;margin-bottom:20px}.chapter .eyebrow{margin-bottom:12px}.chapter-priority .expiry-tickets{margin-top:18px}.chapter-priority .expiry-tickets article{padding:16px}.chapter-priority .expiry-tickets strong{font-size:66px}.chapter-priority .expiry-tickets b{margin-top:15px}.chapter-meal .meal-note{margin-top:12px;padding:18px 22px}.chapter-meal .meal-actions{gap:12px}.meal-art strong{font-size:28px}
+}
+@media(max-width:899px){
+.chapter:not(.hero):not(.chapter-handoff){height:190svh;min-height:1100px}
+.chapter:not(.hero) .chapter-copy,.chapter:not(.hero) .right-copy{top:90px;left:22px;right:22px;bottom:auto;width:auto;max-width:none;padding:0}
+.chapter .chapter-copy h2{font-size:34px;line-height:1.2;margin-bottom:14px}.chapter .eyebrow{font-size:13px;margin-bottom:10px}.chapter .body-copy{font-size:16px;line-height:1.7;margin-bottom:12px}.chapter .copy-actions small{display:none}.chapter .text-link{font-size:15px}
+.chapter.chapter-packed .packed-copy{top:auto;bottom:5vh;left:22px;right:22px;width:auto;transform:none}.chapter-packed .packed-copy h2{font-size:30px}
+.chapter-priority .expiry-tickets{margin:18px 0 10px;gap:12px}.chapter-priority .expiry-tickets article{padding:14px}.chapter-priority .expiry-tickets article>span,.chapter-priority .expiry-tickets b{font-size:13px}.chapter-priority .expiry-tickets strong{font-size:42px}.chapter-priority .expiry-tickets strong small{font-size:13px}.chapter-priority .copy-actions{margin-top:6px}
+.chapter-meal .meal-note{margin-top:10px;padding:14px 18px;margin-bottom:0}.chapter-meal .meal-note .note-label{font-size:12px}.chapter-meal .meal-note>strong{font-size:20px}.chapter-meal .meal-note>p{font-size:12px}.chapter-meal .meal-actions{gap:8px}
+.meal-art{left:5vw;top:60vh;width:64vw;height:37vh}.meal-art img{height:calc(100% - 70px)}.meal-art figcaption>span{display:none}.meal-art strong{font-size:23px}.meal-art small{font-size:12px}
+.dock-frame{left:24%;top:53%;width:52%;height:42%}.hero-entry-links{font-size:14px;gap:12px}
+.intake-preview{min-height:0;padding:60px 16px 52px;grid-template-columns:1fr;gap:25px}.intake-source{width:72%;margin:auto}.intake-result{padding:24px}.intake-result h3{font-size:26px}.intake-result li{font-size:18px}.preview-kicker,.preview-footer{font-size:12px;left:16px}.receipt-paper>img{max-height:270px}
+}
+
+.chapter.chapter-handoff .chapter-copy{position:absolute;top:18vh}.chapter-handoff .dock-frame{position:absolute;top:18vh}
+@media(max-width:899px){.chapter.chapter-handoff .chapter-copy{top:90px}.chapter-handoff .dock-frame{top:53vh}}
+.receipt-typeset{font-size:clamp(15px,1.2vw,21px);line-height:1.6;text-align:center}.receipt-typeset .receipt-brand{font-size:clamp(20px,1.7vw,28px);font-weight:800;display:block}.receipt-typeset>small{display:block;font-size:13px;color:#75806d;margin-top:8px}.receipt-rule{border-top:1px dashed #9ca78d;margin:18px 0}.receipt-item{display:flex;justify-content:space-between;padding:8px 0;text-align:left}.receipt-item>b{font-size:13px;color:#819077;font-weight:400}.receipt-excluded{color:#9ca58f;text-decoration:line-through;font-size:14px}.receipt-typeset>strong{font-size:22px}.receipt-barcode{height:26px;margin:22px 12% 8px;background:repeating-linear-gradient(90deg,#41533d 0 1px,transparent 1px 3px,#41533d 3px 5px,transparent 5px 8px,#41533d 8px 9px,transparent 9px 13px)}
+.plan-icon{width:84px;height:84px;stroke:var(--forest);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;fill:none;margin:22px 0;background:#deebba;border-radius:22px;padding:10px}
+.plan-visual{margin:18px 0 26px;min-height:90px;display:flex;align-items:center;gap:18px}.paper-visual{padding:20px;border:1px dashed #99ae84;border-radius:12px;background:#fffdf4;flex-wrap:wrap;font-size:18px}.paper-visual b{color:#64844d;font-size:16px}.days-visual b{font-family:'MiSans Heavy',sans-serif;font-size:54px;line-height:1;background:#e5eccd;border-radius:14px;padding:17px 24px;transform:rotate(-3deg)}.days-visual b+b{transform:rotate(3deg);background:#f0e8cc}.days-visual small{font:16px 'PingFang SC',sans-serif;margin-left:8px}.check-visual{gap:12px}.check-visual span{padding:16px 20px;background:#edf0df;border-radius:50px;font-size:18px;white-space:nowrap}.check-visual span:before{content:'✓ ';color:#829d66}
+@media(max-width:899px){.plan-visual{min-height:70px;margin-block:18px}.check-visual{gap:6px}.check-visual span{font-size:14px;padding:12px}.receipt-typeset{font-size:17px}.receipt-typeset .receipt-brand{font-size:21px}.receipt-typeset>small{font-size:12px}}
+
+/* Loading uses a longer travel interval; the other chapters reserve reading time. */
+.chapter.chapter-open{height:260svh;min-height:1600px}
+@media(max-width:899px) and (max-height:720px){.chapter .chapter-copy h2{font-size:29px}.chapter .body-copy{font-size:14px}.chapter .eyebrow{font-size:12px}.chapter:not(.hero) .chapter-copy{top:84px}.chapter-meal .meal-note{padding:10px 15px}.chapter-meal .meal-note>strong{font-size:18px}.chapter-meal .meal-note .note-label{display:none}.chapter-meal .meal-actions{gap:6px}.chapter-priority .expiry-tickets{margin:10px 0 5px}.chapter-priority .expiry-tickets article{padding:10px 12px}.chapter-priority .expiry-tickets strong{font-size:35px}.chapter-priority .expiry-tickets b{margin-top:10px}.chapter-priority .copy-actions{margin:0}}
+
+.hero-copy{position:fixed}
+.chapter.chapter-packed .packed-copy{top:auto!important;bottom:5vh!important;height:auto!important}
+.chapter.chapter-packed .packed-copy h2{font-size:clamp(30px,3vw,44px);line-height:1.2;margin-bottom:8px}
+.chapter.chapter-packed .packed-copy .body-copy{margin-bottom:0;line-height:1.5}
+.intake-source>.receipt-paper{height:auto;max-height:none;padding:22px 18px 28px}
+.receipt-typeset .receipt-item{padding:5px 0}
+@media(min-width:900px){.intake-preview{padding:60px 24px 40px}}

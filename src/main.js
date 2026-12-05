@@ -6,6 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { gsap } from 'gsap';
 import { MeshoptDecoder } from 'meshoptimizer/decoder';
+import {foodOrder,foodPosition,drawerOffset} from '../landing/shared/fridge-choreography.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('scene');
@@ -114,7 +115,7 @@ function resize() {
 
 async function loadModel() {
   try {
-    const modelFile = typeof __VIEWER_MODEL_FILE__ !== 'undefined' ? __VIEWER_MODEL_FILE__ : 'fresh-fridge.glb';
+    const modelFile = typeof __VIEWER_MODEL_FILE__ !== 'undefined' ? __VIEWER_MODEL_FILE__ : 'supported/fresh-fridge.glb';
     const gltf = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${import.meta.env.BASE_URL}models/${modelFile}`, e => {
       if (e.total) $('load-progress').style.width = `${Math.min(100,Math.round(e.loaded / e.total * 100))}%`;
     });
@@ -248,28 +249,18 @@ function applyState(t) {
   if (!loaded) return;
   mainDoor.rotation.y = state.main; freezerDoor.rotation.y = state.freezer;
   const f = state.flight;
-  const drawerSlide = 1.0 * smooth(clamp(f / .19, 0, 1));
+  const intakeP=1.70-Math.min(1,f/.70)*.92;
+  const drawerSlide = drawerOffset(intakeP);
   if (drawer) drawer.position.z = drawer.userData.restZ + drawerSlide;
   foods.forEach(({ node, rest, target, quaternion }, i) => {
-    const isCarrot = node.name === 'Food_Carrots';
-    node.position.copy(rest);
-    if (isCarrot) {
-      node.position.z += drawerSlide;
-      node.position.y += .28 * smooth(clamp((f - .19) / .15, 0, 1));
-      if (f > .34) {
-        const p = smooth(clamp((f - .34) / .16, 0, 1));
-        node.position.z = THREE.MathUtils.lerp(rest.z + 1.0, 1.65, p);
-      }
-    } else {
-      const p = smooth(clamp((f - .20) / .44, 0, 1));
-      node.position.z = THREE.MathUtils.lerp(rest.z, 1.27 + i * .026, p);
-    }
-    if (f > .64) {
-      const p = smooth((f - .64) / .36);
+    const index=foodOrder.indexOf(node.name);
+    node.position.fromArray(foodPosition(index,rest.toArray(),intakeP,false,false).position);
+    if (f > .70) {
+      const p = smooth((f - .70) / .30);
       node.position.lerp(target, p);
     }
     node.quaternion.copy(quaternion);
-    const spread = smooth(clamp((f - .64) / .36, 0, 1));
+    const spread = smooth(clamp((f - .70) / .30, 0, 1));
     tempQuat.setFromAxisAngle(axisY, (i % 2 ? -.13 : .13) * spread);
     node.quaternion.premultiply(tempQuat);
     // Flight has a deterministic, reversible path. Gentle float fades in only at its end.
