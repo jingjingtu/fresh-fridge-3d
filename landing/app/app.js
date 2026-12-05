@@ -1,6 +1,8 @@
 import {catalog,todayISO,addDays,daysUntil,expiryState,expiryLabel,validDate} from '../shared/food-core.js';
-import {readState,subscribe,updateState,addBatch,finishRecord,undoLast,resetState} from '../shared/stock-store.js';
+import {readState,subscribe,updateState,addBatch,finishRecord,undoLast,resetState,startPersonalInventory} from '../shared/stock-store.js';
 import {mountReceipt,newReceiptFlow} from '../shared/receipt-flow.js';
+import {fridgeBrands,fridgeLayouts,fridgeModels,resolveFridge,readFridgeProfile,saveFridgeProfile,saveFridgePhoto,loadFridgePhoto,cacheFridgeModel} from '../shared/fridge-library.js';
+import {inventoryShelves,expiryBadge} from '../shared/fridge-inventory.js';
 const appAssets=typeof __APP_ASSET_MAP__!=='undefined'?__APP_ASSET_MAP__:{};
 const asset=name=>appAssets[name]||'assets/'+name;
 (() => {
@@ -44,6 +46,8 @@ const asset=name=>appAssets[name]||'assets/'+name;
   let serial=0;
   const draft=(kind,qty=1)=>({id:`draft-${++serial}`,kind,name:foods[kind]?.name||'新食材',qty,unit:foods[kind]?.unit||'份',zone:'cold',expiry:'',dateVerified:false});
   let records=readState().records,toastTimer={};
+  let fridgeProfile=readFridgeProfile(),fridgePhotoURL='';
+  document.body.classList.toggle('large-type',fridgeProfile.largeText);
   let speech=null;const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
   function stopSpeech(){if(speech){const current=speech;speech=null;current.abort()}}
   function releasePhoto(p){if(p.photoURL){URL.revokeObjectURL(p.photoURL);p.photoURL=''}}
@@ -62,12 +66,15 @@ const asset=name=>appAssets[name]||'assets/'+name;
   }
   function dock(p){return `<nav class="dock" aria-label="主导航">${button('home','首页',`dock-link ${p.page==='home'?'active':''}`,icon('fridge')+'<span>首页</span>',p.page==='home'?'aria-current="page"':'')}${button('add','添加食材','add-orb',icon('plus'))}${button('list','清单',`dock-link ${p.page==='list'?'active':''}`,icon('list')+'<span>清单</span>',p.page==='list'?'aria-current="page"':'')}</nav>`;}
   const due = () => records.filter(r=>status(r)==='soon').sort((a,b)=>a.expiry.localeCompare(b.expiry));
+  function inventoryCabinet(){
+    return `<section class="inventory-cabinet layout-${esc(fridgeProfile.layout)}" aria-label="冰箱中的实际库存">${inventoryShelves(records).map(({zone,records:rows})=>`<div class="cabinet-zone"><h3>${zoneName(zone)}<span>${rows.length} 批</span></h3><div class="cabinet-shelf">${rows.map(r=>{const badge=expiryBadge(r);return button('detail',`查看${foodName(r)}，${badge.label}`,'cabinet-food',art(r.kind)+`<strong>${esc(foodName(r))}</strong><span>${r.qty} ${esc(r.unit)}</span><b class="${badge.state}">${badge.label}</b>`,`data-id="${r.id}"`)}).join('')||'<p class="cabinet-empty">还没放食材，记一笔就会出现在这里。</p>'}</div></div>`).join('')}</section>`;
+  }
   function home(p){
-    return `${header(p)}<div class="home-date"><span>今天也有好好吃饭。</span><span><i class="dot"></i>一起留住新鲜</span></div><div class="fridge-stage ${p.open?'is-open':''}">
-      ${button('toggle-fridge',p.open?'关闭冰箱':'打开冰箱','fridge-toggle',`<img class="fridge-art" src="${asset(`fridge-${p.open?'open':'closed'}.webp`)}" alt="${p.open?'银白冰箱打开，冷藏和冷冻区整齐摆放着食材':'带番茄照片和可爱冰箱贴的银白冰箱'}" draggable="false">`)}
-      ${p.open?'':'<span class="fridge-hint">轻点，打开冰箱</span>'}</div>
-      <section class="fridge-summary"><div><h2>我家的冰箱</h2><p>共 ${records.length} 样食材</p></div>${button('toggle-fridge',p.open?'关上冰箱':'打开看看','fridge-control')}</section>
-      <div class="insight-row">${button('reminder','查看到期提醒','insight',icon('bell')+`<span><strong>${due().length} 样即将到期</strong><small>${due()[0]?timeLabel(due()[0]):'暂无临期食材'}</small></span>`)}${button('receipt','拍小票整批入库','insight receipt-insight',icon('camera')+`<span><strong>小票拍一张</strong><small>整批生成食材清单</small></span>`)}</div>${dock(p)}`;
+    const demo=records.some(r=>r.source==='demo'),name=fridgeProfile.personal?[fridgeProfile.brand,fridgeProfile.model].filter(Boolean).join(' · ')||'我家的冰箱':'我家的冰箱';
+    return `${header(p)}<div class="home-scroll"><div class="home-date"><span>${demo?'演示库存 · 可切换为我的食材':'已录入的食材，和家里对得上。'}</span><span><i class="dot"></i>每批单独计时</span></div><div class="fridge-profile-bar"><span>${esc(name)}</span>${button('my-fridge',fridgeProfile.personal?'管理我的冰箱':'上传我的冰箱','profile-entry',icon('camera')+(fridgeProfile.personal?'我的冰箱':'换成我家的'))}</div>
+      <div class="fridge-stage ${p.open?'is-open':''}">${p.open?inventoryCabinet():button('toggle-fridge','打开冰箱','fridge-toggle',`<img class="fridge-art ${fridgePhotoURL?'own-fridge-photo':''}" src="${fridgePhotoURL||asset('fridge-closed.webp')}" alt="${fridgePhotoURL?'我上传的冰箱照片':'复古双门外观示例，打开后查看当前库存'}" draggable="false">`)}${p.open?'':'<span class="fridge-hint">轻点，查看里面的食材</span>'}</div>
+      <section class="fridge-summary"><div><h2>${demo?'示例冰箱':'我家的冰箱'}</h2><p>共 ${records.length} 批食材 · 各有到期日</p></div>${button('toggle-fridge',p.open?'关上冰箱':'打开看看','fridge-control')}</section>
+      <div class="insight-row">${button('reminder','查看到期提醒','insight',icon('bell')+`<span><strong>${due().length} 批即将到期</strong><small>${due()[0]?timeLabel(due()[0]):'暂无临期食材'}</small></span>`)}${button('receipt','拍小票整批入库','insight receipt-insight',icon('camera')+`<span><strong>小票拍一张</strong><small>整批生成食材清单</small></span>`)}</div></div>${dock(p)}`;
   }
 
   function list(p){
@@ -98,7 +105,11 @@ const asset=name=>appAssets[name]||'assets/'+name;
     if(!p.sheet)return '';
     let title='',content='';const type=p.sheet.type;
     if(type==='more'){
-      title='我的冰箱';content=entryChoices()+`<div class="sheet-menu">${button('reminder','临期提醒','menu-item',icon('bell')+'临期提醒'+icon('right','row-chevron'))}${button('receipt','拍小票入库','menu-item',icon('camera')+'拍小票入库'+icon('right','row-chevron'))}${button('settings','提醒设置','menu-item',icon('settings')+'提醒设置'+icon('right','row-chevron'))}${button('common','常用食材','menu-item',icon('plus')+'常用食材'+icon('right','row-chevron'))}${button('reset','重置演示','menu-item',icon('reset')+'重置演示'+icon('right','row-chevron'))}</div><p class="meta">交互演示 · 与首页共享库存 · 可随时重置</p>`;
+      title='我的冰箱';content=entryChoices()+`<div class="sheet-menu">${button('my-fridge','管理我的冰箱','menu-item',icon('fridge')+'管理我的冰箱'+icon('right','row-chevron'))}${button('large-text','切换大字模式','menu-item',icon('settings')+`大字模式 · ${fridgeProfile.largeText?'已开启':'未开启'}`,`aria-pressed="${fridgeProfile.largeText}"`)}${button('reminder','临期提醒','menu-item',icon('bell')+'临期提醒'+icon('right','row-chevron'))}${button('receipt','拍小票入库','menu-item',icon('camera')+'拍小票入库'+icon('right','row-chevron'))}${button('settings','提醒设置','menu-item',icon('settings')+'提醒设置'+icon('right','row-chevron'))}${button('common','常用食材','menu-item',icon('plus')+'常用食材'+icon('right','row-chevron'))}${button('reset','重置演示','menu-item',icon('reset')+'重置演示'+icon('right','row-chevron'))}</div><p class="meta">交互演示 · 与首页共享库存 · 可随时重置</p>`;
+    }
+    if(type==='my-fridge'){
+      const current=p.sheet.profileDraft||fridgeProfile,match=p.sheet.lookup;
+      title='换成我家的冰箱';content=`<form class="fridge-profile-form"><p class="profile-intro">拍下冰箱，确认品牌和型号。<br>里面只放你自己记下的食材。</p><div class="fridge-photo-preview">${p.sheet.previewPhotoURL||fridgePhotoURL?`<img src="${p.sheet.previewPhotoURL||fridgePhotoURL}" alt="我的冰箱照片">`:icon('fridge')}</div><input class="fridge-photo-input" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>${button('choose-fridge-photo','拍摄或上传冰箱照片','secondary-btn',icon('camera')+' 拍摄 / 上传冰箱照片')}<div class="profile-fields"><label>冰箱品牌<input name="brand" list="fridge-brands-${p.id}" value="${esc(current.brand)}" placeholder="如：海尔，也可自己填写" maxlength="40"><datalist id="fridge-brands-${p.id}">${fridgeBrands.map(b=>`<option value="${b}">`).join('')}</datalist></label><label>型号<input name="model" value="${esc(current.model)}" placeholder="可查看箱体内侧的铭牌" maxlength="80"></label><label>冰箱布局<select name="layout">${fridgeLayouts.map(l=>`<option value="${l.id}" ${l.id===current.layout?'selected':''}>${l.name}</option>`).join('')}</select></label></div>${button('find-fridge-model','查找对应型号','secondary-btn','查找对应型号')}<p class="fridge-match" role="status">${match?(match.match?'已找到复古双门三维示例，可缓存。':'暂时没有这个型号，先用你选的通用布局。'):fridgeProfile.personal?'照片与品牌型号保存在当前浏览器。':'按品牌和型号查找，没有同款也能先开始记录。'}</p>${button('sample-fridge-model','查看可用三维示例','text-btn','先看复古双门三维示例')}<p class="profile-error" role="alert"></p><button class="primary-btn" type="submit">${fridgeProfile.personal?'保存我的冰箱':'保存冰箱，开始记录'}</button><p class="profile-disclosure">保存后仅移出演示食材，保留你已录入的批次。照片只在本机保存；不会自动从照片生成三维模型。</p></form>`;
     }
     if(type==='common'){
       title='常用食材';content=`<p class="sheet-description">常买的，点一下就记好。</p><div class="common-grid">${commonKeys.map(k=>button('select-food',foods[k].name,`common-card ${p.selected.includes(k)?'selected':''}`,`<span class="selection-mark">${p.selected.includes(k)?'✓':'+'}</span>${art(k)}<span>${foods[k].name}</span>`,`data-kind="${k}" aria-pressed="${p.selected.includes(k)}"`)).join('')}</div>${button('add-selected','添加所选食材','primary-btn',`添加${p.selected.length?' · '+p.selected.length+' 样':''}`,p.selected.length?'':'disabled')}`;
@@ -135,8 +146,9 @@ const asset=name=>appAssets[name]||'assets/'+name;
     if(p.sheet?.type==='receipt'){p.sheet.receiptContext||=newReceiptFlow();mountReceipt($('.receipt-host',root),{state:p.sheet.receiptContext,onConfirm:()=>go(p,'list')});}
   }
   function paintAll(){Object.values(panels).forEach(paint);}
-  function go(p,page){stopSpeech();p.page=page;p.sheet=null;p.toast=null;paint(p);}
-  function openSheet(p,type,extra={}){stopSpeech();if(type==='photo')releasePhoto(p);p.sheet={type,...extra};paint(p);requestAnimationFrame(()=>$('#'+p.id+' .sheet [data-action="close-sheet"]')?.focus({preventScroll:true}));}
+  function releaseFridgeDraft(p){if(p.sheet?.previewPhotoURL)URL.revokeObjectURL(p.sheet.previewPhotoURL)}
+  function go(p,page){stopSpeech();clearTimeout(toastTimer[p.id]);releaseFridgeDraft(p);p.page=page;p.sheet=null;p.toast=null;paint(p);}
+  function openSheet(p,type,extra={}){stopSpeech();clearTimeout(toastTimer[p.id]);p.toast=null;releaseFridgeDraft(p);if(type==='photo')releasePhoto(p);p.sheet={type,...extra};paint(p);requestAnimationFrame(()=>$('#'+p.id+' .sheet [data-action="close-sheet"]')?.focus({preventScroll:true}));}
   function toast(p,text,undo=null){clearTimeout(toastTimer[p.id]);p.toast={text,undo};paint(p);toastTimer[p.id]=setTimeout(()=>{p.toast=null;paint(p)},4000);}
   function send(p,text){
     const input=text.trim();if(!input)return;
@@ -170,8 +182,12 @@ const asset=name=>appAssets[name]||'assets/'+name;
     if(a==='filter'){p.filter=b.dataset.filter;paint(p);return;}
     if(a==='cycle-zone'){p.zone=p.zone==='all'?'cold':p.zone==='cold'?'frozen':'all';paint(p);return;}
     if(a==='soon'){p.filter='soon';p.zone='all';go(p,'list');return;}
-    if(['more','photo','voice','common','receipt','settings','reset'].includes(a)){if(a==='common')p.selected=[];openSheet(p,a);return;}
-    if(a==='close-sheet'){stopSpeech();p.sheet=null;paint(p);return;}
+    if(['more','photo','voice','common','receipt','settings','reset','my-fridge'].includes(a)){if(a==='common')p.selected=[];openSheet(p,a);return;}
+    if(a==='close-sheet'){stopSpeech();releaseFridgeDraft(p);p.sheet=null;paint(p);return;}
+    if(a==='large-text'){fridgeProfile=saveFridgeProfile({...fridgeProfile,largeText:!fridgeProfile.largeText});document.body.classList.toggle('large-type',fridgeProfile.largeText);paintAll();return;}
+    if(a==='choose-fridge-photo'){$('#'+p.id+' .fridge-photo-input').click();return;}
+    if(a==='find-fridge-model'){p.sheet.profileDraft=Object.fromEntries(new FormData(b.closest('form')));p.sheet.lookup=resolveFridge(p.sheet.profileDraft);paint(p);return;}
+    if(a==='sample-fridge-model'){p.sheet.profileDraft={...fridgeModels[0]};p.sheet.lookup=resolveFridge(p.sheet.profileDraft);paint(p);return;}
     if(a==='sample-text'||a==='sample-voice'){send(p,a==='sample-voice'?'三个番茄，一瓶牛奶':'3 个番茄，1 瓶牛奶');return;}
     if(a==='choose-photo'){$('#'+p.id+' .food-photo-input').click();return;}
     if(a==='photo-manual'){p.messages.push({type:'uploaded-photo',url:p.photoURL},{type:'text',text:'照片已选好。可直接输入名称与数量，或点 + 选择常用食材。照片不会自动生成识别结果。'});p.photoURL='';go(p,'chat');return;}
@@ -206,6 +222,11 @@ const asset=name=>appAssets[name]||'assets/'+name;
     const b=e.target.closest('[data-action]');if(b&&!b.disabled)invoke(p,b);
   });
   document.addEventListener('change',e=>{
+    if(e.target.matches('.fridge-photo-input')){
+      const p=panels[e.target.closest('.device').id],file=e.target.files[0];if(!file)return;
+      if(file.size>8*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){$('.profile-error',e.target.form).textContent='请选择 8MB 以内的 JPG、PNG 或 WebP 照片。';return}
+      p.sheet.profileDraft=Object.fromEntries(new FormData(e.target.form));releaseFridgeDraft(p);p.sheet.pendingPhoto=file;p.sheet.previewPhotoURL=URL.createObjectURL(file);paint(p);return;
+    }
     if(!e.target.matches('.food-photo-input'))return;const p=panels[e.target.closest('.device').id],file=e.target.files[0];if(!file)return;
     if(file.size>8*1024*1024||!['image/jpeg','image/png','image/webp'].includes(file.type)){toast(p,'请选择 8MB 以内的 JPG、PNG 或 WebP 照片。');return;}
     releasePhoto(p);p.photoURL=URL.createObjectURL(file);paint(p);
@@ -233,6 +254,18 @@ const asset=name=>appAssets[name]||'assets/'+name;
     if(!e.target.closest('.device'))return;e.preventDefault();const p=panels[e.target.closest('.device').id];
     if(e.target.matches('.composer')){send(p,p.input);return;}
     if(e.target.matches('.receipt-form'))return;
+    if(e.target.matches('.fridge-profile-form')){
+      const form=e.target,data=new FormData(form),pending=p.sheet.pendingPhoto,submit=form.querySelector('[type=submit]');submit.disabled=true;
+      (async()=>{
+        try{
+          const match=resolveFridge(Object.fromEntries(data)),photoKey=pending?await saveFridgePhoto(pending):fridgeProfile.photoKey;
+          fridgeProfile=saveFridgeProfile({...fridgeProfile,brand:String(data.get('brand')||'').trim(),model:String(data.get('model')||'').trim(),layout:match.layout,assetId:match.match?.id||'',personal:true,photoKey});
+          if(pending){if(fridgePhotoURL)URL.revokeObjectURL(fridgePhotoURL);fridgePhotoURL=URL.createObjectURL(pending)}
+          releaseFridgeDraft(p);p.sheet=null;p.open=true;p.page='home';startPersonalInventory();paintAll();
+          if(match.match)cacheFridgeModel(match.match).catch(()=>{});
+        }catch(error){$('.profile-error',form).textContent=error.message;submit.disabled=false}
+      })();return;
+    }
     if(e.target.matches('.reminder-settings')){const f=new FormData(e.target);updateState(s=>{s.settings={reminderTime:String(f.get('reminderTime')),thresholdDays:Number(f.get('thresholdDays'))}});p.sheet=null;paintAll();toast(p,'提醒预览已更新');return;}
     if(e.target.matches('.detail-form')){
       const f=new FormData(e.target),qty=Number(f.get('qty')),expiry=f.get('expiry');
@@ -252,12 +285,19 @@ const asset=name=>appAssets[name]||'assets/'+name;
   $('#reset-demo').onclick=()=>openSheet(panels.primary,'reset');
   $('.studio-brand').onclick=e=>{e.preventDefault();go(panels.primary,'home');};
   addEventListener('resize',resize);
-  const presentation=parent!==window||new URLSearchParams(location.search).get('presentation')==='1';
-  if(presentation)document.body.classList.add('presentation-view');
-  if(presentation||new URLSearchParams(location.search).get('view')==='single')$('#overview-toggle').click();
+  if(parent!==window)document.body.classList.add('embedded-view');
+  if(new URLSearchParams(location.search).get('view')==='single')$('#overview-toggle').click();
   const start=new URLSearchParams(location.search).get('screen');if(views[start])panels.primary.page=start;
   subscribe(s=>{records=s.records;queueMicrotask(paintAll)});
-  addEventListener('message',event=>{if(event.source===parent&&event.data?.type==='fresh-app-navigate'&&views[event.data.page]&&(event.origin===location.origin||typeof __OFFLINE_DEMO__!=='undefined'&&__OFFLINE_DEMO__)){go(panels.primary,event.data.page);if(['photo','receipt','voice'].includes(event.data.entry))openSheet(panels.primary,event.data.entry)}});
+  addEventListener('message',event=>{if(event.source===parent&&event.data?.type==='fresh-app-navigate'&&views[event.data.page]&&(event.origin===location.origin||typeof __OFFLINE_DEMO__!=='undefined'&&__OFFLINE_DEMO__)){go(panels.primary,event.data.page);if(['photo','receipt','voice','my-fridge'].includes(event.data.entry))openSheet(panels.primary,event.data.entry)}});
   paintAll();resize();document.body.dataset.ready='true';
+  async function refreshFridgePhoto(){
+    const key=fridgeProfile.photoKey;
+    try{const file=key?await loadFridgePhoto(key):null;if(key!==fridgeProfile.photoKey)return;
+      if(fridgePhotoURL)URL.revokeObjectURL(fridgePhotoURL);fridgePhotoURL=file?URL.createObjectURL(file):'';paintAll();
+    }catch{}
+  }
+  if(fridgeProfile.photoKey)refreshFridgePhoto();
+  addEventListener('storage',event=>{if(event.key==='fresh-knows-fridge-v1'){fridgeProfile=readFridgeProfile();document.body.classList.toggle('large-type',fridgeProfile.largeText);refreshFridgePhoto()}});
   if(parent!==window)parent.postMessage({type:'fresh-app-ready'},location.origin==='null'?'*':location.origin);
 })();

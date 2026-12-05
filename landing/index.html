@@ -116,9 +116,15 @@
   </section>
   <div class="brand-divider" aria-hidden="true"><span>GOOD FOOD.</span><i>✳</i><span>LESS WASTE.</span><i>✳</i><span>FRESH KNOWS.</span></div>
 
+  <section class="personal-fridge-story" id="my-fridge" aria-labelledby="personal-fridge-title">
+    <div class="personal-heading"><h2 id="personal-fridge-title">自己的冰箱，<br>装自己的新鲜。</h2><p>常买、常补，也能一眼看清。<br>每批食材，按自己的日期计时。</p></div>
+    <ol class="personal-steps"><li><span>01</span><h3>拍下我家的冰箱</h3><p>上传照片，确认品牌和型号。</p></li><li><span>02</span><h3>找到熟悉的样子</h3><p>按型号匹配；没有同款，先用通用布局。</p></li><li><span>03</span><h3>放进真实的食材</h3><p>拍照、语音、小票录入，按批次看剩余天数。</p></li></ol>
+    <div class="personal-footer"><a class="button" href="#app-showcase" data-app-entry="my-fridge">换成我家的冰箱 <span aria-hidden="true">↗</span></a><details><summary>模型库与用户人群规划</summary><p>模型库规划覆盖约 3,000 个品牌型号，按“品牌 → 型号 → 布局”索引，模型按需下载并缓存；这是扩展目标，当前原型只有 1 款三维示例和 3 种通用布局，照片不会自动生成三维模型。</p><p>首轮试用重点招募 30–55 岁、经常买菜做饭的家庭采购者，同时验证 55–65 岁用户的大字、语音和少步骤操作。年龄分层是待验证的招募假设，使用上不限制年龄。</p></details></div>
+  </section>
+
   <section class="app-showcase" id="app-showcase" aria-labelledby="showcase-title">
     <div class="showcase-heading"><div><p class="eyebrow">IN YOUR POCKET / THE APP</p><h2 id="showcase-title">新鲜生活，<span>就在手边。</span></h2><p>拍食材、拍小票、说一句，都有入口。想亲手试，再从这里开始。</p></div><a class="button outline" href="/app/?view=single" id="standalone-app" target="_blank" rel="noopener noreferrer">单独打开 App <span aria-hidden="true">↗</span></a></div>
-    <ol class="app-journey" aria-label="App 体验顺序"><li><span>01</span> 首页看库存</li><li><span>02</span> 三种方式录入</li><li><span>03</span> 清单随手查</li><li><span>04</span> 到期天数与吃完同步</li></ol>
+    <ol class="app-journey" aria-label="App 体验顺序"><li><span>01</span> 换成我家的冰箱</li><li><span>02</span> 顺手录入食材</li><li><span>03</span> 每批各有位置</li><li><span>04</span> 还有几天，一眼看清</li></ol>
     <div class="app-frame" id="app-frame"><div class="embed-loading" id="embed-loading"><span class="embed-fridge" aria-hidden="true">FRESH<br>KNOWS.</span><p id="embed-message">App 原型将在这里展开。</p><button class="button outline" id="load-app">加载可交互 App</button></div><iframe id="app-embed" title="鲜有数 App：小票整批入库、食材清单与到期天数" data-src="/app/?embedded=1" referrerpolicy="no-referrer" allow="microphone" sandbox="allow-scripts allow-same-origin allow-forms allow-popups" loading="lazy"></iframe></div>
     <div class="app-quick-entry" aria-label="直接体验录入"><button data-app-entry="photo">拍食材 <span>↗</span></button><button data-app-entry="receipt">拍小票 <span>↗</span></button><button data-app-entry="voice">说一句 <span>↗</span></button><button data-app-page="reminder">到期提醒 <span>↗</span></button></div><details class="showcase-note"><summary>演示说明与原型来源</summary><p>基于你提供的 <a href="https://zhaizhiqiang1993-art.github.io/fridge-buddy-showcase/" target="_blank" rel="noopener noreferrer">冰箱搭子 App 原型 ↗</a> 整合。当前为可交互演示；小票照片在设备上读字，拍食材为流程演示；语音支持情况依浏览器而定，库存保存在当前浏览器。提醒为样式预览，未发送系统通知。</p></details>
   </section>

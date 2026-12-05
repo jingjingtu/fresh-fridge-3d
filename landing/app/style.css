@@ -74,28 +74,54 @@
   .reminder-center{padding:8px 20px}
 }
 
-/* Embedded desktop demos focus one readable phone; standalone/mobile stay familiar. */
-@media(min-width:980px){
-  .presentation-view{--device-scale:1.18}
-  .presentation-view .studio-head,.presentation-view .secondary-device{display:none}
-  .presentation-view .device-grid{min-height:100dvh;padding:16px;align-items:flex-start}
-  .presentation-view .device-space{width:calc(426px * var(--device-scale));height:calc(100dvh - 32px)}
-  .presentation-view .device{height:calc((100dvh - 32px) / var(--device-scale))}
-  .presentation-view .screen{height:100%}
-  .presentation-view .head-title,.presentation-view .sheet-head h2{font-size:26px}
-  .presentation-view .food-copy strong{font-size:20px}
-  .presentation-view .food-copy small,.presentation-view .expiry{font-size:18px}
-  .presentation-view .receipt-host .receipt-fields label,.presentation-view .receipt-host .receipt-date-fields label{font-size:16px}
-  .presentation-view .receipt-host .receipt-field-label{min-height:28px}
-  .presentation-view .receipt-host .receipt-date-fields small{font-size:14px}
-  .presentation-view .receipt-host input,.presentation-view .receipt-host select{font-size:20px}
-  .presentation-view .receipt-host .receipt-purchase input{width:190px;font-size:18px;min-height:44px}
-  .presentation-view .receipt-host .receipt-date-fields{grid-template-columns:minmax(0,1.7fr) minmax(90px,.9fr)}
-  .presentation-view .receipt-host input[type=date]{font-size:18px}
-  .presentation-view .receipt-host .receipt-intro{font-size:17px!important}
-  .presentation-view .receipt-host .receipt-primary,.presentation-view .receipt-host .receipt-secondary{font-size:17px}
-  .presentation-view .receipt-host .receipt-row-heading>label,.presentation-view .receipt-host .receipt-remove{font-size:15px}
-  .presentation-view .due-quantity{font-size:16px}
-  .presentation-view .due-countdown{font-size:18px}
-}
-@media(min-width:1400px){.presentation-view{--device-scale:1.35}}
+/* Preserve the phone's aspect ratio. The existing fit calculation scales the
+   complete device, rather than enlarging it and compressing its screen. */
+.embedded-view .studio-head{height:64px;padding:12px 24px}
+.embedded-view .studio-note{display:none}
+.embedded-view .device-grid{min-height:calc(100dvh - 64px);padding-bottom:20px}
+.dock{flex-shrink:0}
+.home-scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:4px}
+.home-scroll .fridge-stage{height:300px;min-height:0;flex:none;margin-top:8px}
+.home-scroll .fridge-stage.is-open{height:auto;min-height:250px;padding:0 20px}
+.home-scroll .fridge-toggle{height:300px;padding-bottom:18px}
+.own-fridge-photo{max-height:280px;width:100%;object-fit:contain;filter:none;border-radius:20px}
+.fridge-profile-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px 0}
+.fridge-profile-bar>span{min-width:0;font-size:13px;font-weight:600;overflow-wrap:anywhere;line-height:1.6}
+.profile-entry{flex:none;display:flex;align-items:center;gap:6px;min-height:44px;padding:8px 12px;border-radius:24px;border:1px solid #d5dfce;background:#f6f9ee;color:#365b3c;font-size:13px}
+.profile-entry .icon{width:18px;height:18px}
+.inventory-cabinet{width:100%;padding:16px;border:8px solid #e3e7df;border-radius:26px;background:linear-gradient(100deg,#e9efe9,#fbfcf8 20%,#f0f5ed 85%,#dce4db);box-shadow:inset 0 0 0 1px #cad6c9,0 12px 24px #2943310a}
+.cabinet-zone+.cabinet-zone{margin-top:16px;padding-top:12px;border-top:4px solid #c6d9d4}
+.cabinet-zone h3{display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#4e6852;line-height:1.5;margin:0 0 10px}
+.cabinet-zone h3>span{font-size:12px;font-weight:400}
+.cabinet-shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 6px}
+.cabinet-food{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0;min-height:124px;padding:8px 3px;border-radius:12px;background:#ffffffb8;border:1px solid #dbe5d6;text-align:center;line-height:1.5}
+.cabinet-food>.food-art{width:46px;height:44px;object-fit:contain;margin:0}
+.cabinet-food>strong{font-size:13px;overflow-wrap:anywhere;max-width:100%}
+.cabinet-food>span{font-size:12px;color:#52644f}
+.cabinet-food>b{font-size:12px;font-weight:600;color:#426538;white-space:nowrap}
+.cabinet-food>b.soon{color:#98582d}.cabinet-food>b.expired{color:#a34835}.cabinet-food>b.unknown{color:#6b7565;white-space:normal}
+.cabinet-empty{grid-column:1 / -1;font-size:13px;line-height:1.8;text-align:center;color:#667961;margin:10px 0}
+.layout-bottom-freezer .cabinet-zone:last-child{border-top-width:8px}
+.layout-side-by-side{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.layout-side-by-side .cabinet-zone+.cabinet-zone{border-top:0;border-left:3px solid #c6d9d4;padding:0 0 0 12px;margin:0}
+.layout-side-by-side .cabinet-shelf{grid-template-columns:1fr}
+.profile-intro{font-size:16px;line-height:1.7;color:#52654f;margin-bottom:16px}
+.fridge-photo-preview{height:150px;display:grid;place-items:center;border:1px dashed #cbd6c3;background:#edf3e6;border-radius:18px;margin-bottom:12px;overflow:hidden}
+.fridge-photo-preview>img{width:100%;height:100%;max-height:150px;object-fit:contain}
+.fridge-photo-preview>.icon{width:52px;height:52px;color:#92a987}
+.fridge-profile-form .secondary-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:48px}
+.profile-fields{display:grid;gap:16px;margin:20px 0}
+.profile-fields label{display:grid;gap:7px;font-size:15px;line-height:1.6;color:#415b40}
+.profile-fields input,.profile-fields select{width:100%;min-width:0;min-height:48px;background:#fffdf6;border:1px solid #ccd7c5;border-radius:12px;padding:10px 12px;font-size:16px}
+.fridge-match{font-size:14px;line-height:1.7;color:#4e7045;margin:14px 0 4px;min-height:48px}
+.fridge-profile-form>.text-btn{min-height:44px;font-size:14px;padding-block:10px;text-decoration:underline;text-underline-offset:4px}
+.profile-error{color:#a24732;font-size:14px;line-height:1.6;margin:8px 0}
+.profile-disclosure{font-size:12px;line-height:1.8;color:#63745b;margin:14px 0}
+.large-type{--body:18px;--label:16px;--meta:14px;--title:27px;--nav-title:23px}
+.large-type .food-copy strong{font-size:20px}.large-type .food-copy small,.large-type .expiry{font-size:16px}
+.large-type .cabinet-shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
+.large-type .cabinet-food>strong,.large-type .cabinet-food>b{font-size:16px}
+.large-type .cabinet-food>span,.large-type .profile-disclosure,.large-type .home-date{font-size:14px}
+.large-type .due-countdown{font-size:16px}.large-type .finish-btn{font-size:16px}
+.large-type .entry-choices button,.large-type .profile-entry{font-size:16px}
+@media(max-width:680px){.embedded-view .studio-head{display:none}.embedded-view .device-grid{padding:0;min-height:100dvh}.home-scroll .fridge-stage{height:280px}.home-scroll .fridge-toggle{height:280px}}

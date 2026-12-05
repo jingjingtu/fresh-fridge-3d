@@ -42,6 +42,7 @@ export function consumeMeal(){
   });
 }
 export function resetState(){return commit(seedState())}
+export function startPersonalInventory(){return updateState(s=>{const hadDemo=s.records.some(r=>r.source==='demo');s.records=s.records.filter(r=>r.source!=='demo');s.inventoryMode='personal';if(hadDemo)s.lastUndo=null})}
 export function snapshot(){const s=readState(),sum=k=>s.records.filter(r=>r.kind===k).reduce((v,r)=>v+r.qty,0);return{spinach:sum('spinach'),eggs:sum('egg'),tomatoes:sum('tomato'),milk:sum('milk'),planned:s.planned,batches:s.history.filter(h=>h.type==='add').length,records:s.records,settings:s.settings}}
 if(typeof window!=='undefined')window.addEventListener('storage',e=>{if(e.key!==key||!e.newValue)return;try{const next=JSON.parse(e.newValue);if(next.version===3&&next.revision!==cached.revision){cached=next;notify()}}catch{}});
 

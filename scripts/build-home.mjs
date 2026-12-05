@@ -38,7 +38,7 @@ for(const name of await fs.readdir(path.join(root,'landing/app/assets'))){
 }
 const receiptText=await fs.readFile(path.join(root,'landing/app/assets/sample-receipt.txt'),'utf8').catch(()=>sampleReceiptText('2026-12-04'));
 async function bundleApp(offline){
- const result=await build({entryPoints:[path.join(root,'landing/app/app.js')],bundle:true,write:false,minify:true,format:'iife',platform:'browser',target:['es2020'],legalComments:'none',define:{__APP_ASSET_MAP__:JSON.stringify(offline?assetMap:{}),__PUBLIC_DEMO__:String(publicDemo&&!offline),__SITE_BASE__:JSON.stringify(base),__OCR_ENTRY__:JSON.stringify(url('ocr/recognizer.js')),__OFFLINE_DEMO__:String(offline),__SAMPLE_RECEIPT_TEXT__:JSON.stringify(receiptText),__SAMPLE_RECEIPT_IMAGE__:JSON.stringify(offline?assetMap['sample-receipt.png']:url('app/assets/sample-receipt.png'))}});
+ const result=await build({entryPoints:[path.join(root,'landing/app/app.js')],bundle:true,write:false,minify:true,format:'iife',platform:'browser',target:['es2020'],legalComments:'none',define:{__APP_ASSET_MAP__:JSON.stringify(offline?assetMap:{}),__FRIDGE_MODEL_URL__:JSON.stringify(offline?'':url('assets/'+modelName)),__PUBLIC_DEMO__:String(publicDemo&&!offline),__SITE_BASE__:JSON.stringify(base),__OCR_ENTRY__:JSON.stringify(url('ocr/recognizer.js')),__OFFLINE_DEMO__:String(offline),__SAMPLE_RECEIPT_TEXT__:JSON.stringify(receiptText),__SAMPLE_RECEIPT_IMAGE__:JSON.stringify(offline?assetMap['sample-receipt.png']:url('app/assets/sample-receipt.png'))}});
  return result.outputFiles[0].text;
 }
 const appOnlineJS=await bundleApp(false),appOfflineJS=await bundleApp(true);
