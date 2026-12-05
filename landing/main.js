@@ -7,6 +7,8 @@ import {ScrollTrigger} from 'gsap/ScrollTrigger';
 import {subscribe,snapshot} from './shared/stock-store.js';
 import {expiryLabel} from './shared/food-core.js';
 import {foodOrder,foodPosition,drawerOffset,intakePhase,sceneProgress,packedPause} from './shared/fridge-choreography.js';
+import {chapterPoseEase,mealMotion,dockProgress} from './shared/meal-choreography.js';
+import {projectWorldBox,solveMealPlacement} from './shared/meal-layout.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const $=id=>document.getElementById(id);
@@ -27,20 +29,22 @@ const intro={amount:reduced?1:0};
 const desktops=[
   {x:.665,y:.535,h:.72,yaw:.42,roll:-.105,pitch:.035},
   {x:.61,y:.55,h:.73,yaw:.12,roll:0,pitch:.02},
-  {x:.26,y:.57,h:.68,yaw:.15,roll:-.045,pitch:0},
-  {x:.68,y:.54,h:.72,yaw:.45,roll:.09,pitch:.01},
+  {x:.215,y:.57,h:.59,yaw:.10,roll:-.025,pitch:0},
+  {x:.78,y:.50,h:.64,yaw:.40,roll:.04,pitch:.01},
   {x:.28,y:.55,h:.43,yaw:.035,roll:0,pitch:.025},
 ];
 const mobiles=[
   {x:.60,y:.65,h:.40,yaw:.42,roll:-.075,pitch:.025},
   {x:.315,y:.80,h:.35,yaw:.08,roll:0,pitch:.01},
   {x:.43,y:.80,h:.33,yaw:.12,roll:-.025,pitch:0},
-  {x:.63,y:.80,h:.33,yaw:.42,roll:.07,pitch:.01},
+  {x:.73,y:.80,h:.30,yaw:.42,roll:.04,pitch:.01},
   {x:.5,y:.74,h:.30,yaw:.035,roll:0,pitch:.015},
 ];
 const colors=['#d8ef71','#f7f6e9','#e4edf3','#deebba','#f7f6e9'].map(c=>new THREE.Color(c));
 let renderer,scene,camera,place,fridge,mainDoor,freezerDoor,spinach,spinRest,halo,innerLight,shadow;
 let foodEntries=[],drawer,drawerRest,introScroll=null;
+let dishPlace,dishLocalBounds,closedLocalBounds,dishLoading=false,dishReady=false;
+let cabinet;
 let packedLocalBounds,packedFitCache;
 let ready=false,frameId=0,lastTime=0,visible=true,width=innerWidth,height=innerHeight,dragging=false,dragX=0,dragAngle=0,dragVelocity=0;
 let lastDiagnostic=-1;
@@ -52,6 +56,20 @@ const backgroundColor=new THREE.Color();
 const actual=new THREE.Vector3(),original=new THREE.Vector3();
 
 function wake(){if(!frameId&&visible&&!document.hidden)frameId=requestAnimationFrame(frame)}
+async function loadDish(){
+  if(dishLoading)return;dishLoading=true;
+  try{
+    const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const data=typeof __EMBEDDED_DISH__!=='undefined'?__EMBEDDED_DISH__:null;
+    const asset=data?await loader.parseAsync(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer,''):await loader.loadAsync(typeof __DISH_URL__!=='undefined'?__DISH_URL__:'/landing-assets/cooked-dish.meshopt.glb');
+    const steam=[];asset.scene.traverse(o=>{if(o.isMesh&&(Array.isArray(o.material)?o.material:[o.material]).every(m=>/steam/i.test(m.name)))steam.push(o)});
+    steam.forEach(o=>o.removeFromParent());
+    dishPlace=new THREE.Group();dishPlace.add(asset.scene);scene.add(dishPlace);dishPlace.visible=false;
+    asset.scene.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transparent;o.receiveShadow=true;if(o.material.transparent)o.material.depthWrite=false}});
+    scene.updateMatrixWorld(true);dishLocalBounds=new THREE.Box3().setFromObject(dishPlace);
+    dishReady=true;wake();
+  }catch(e){perf.errors.push('餐盘加载失败：'+e.message)}
+}
 function resize(){
   width=innerWidth;height=innerHeight;
   packedFitCache=null;
@@ -127,6 +145,7 @@ async function init3D(){
     }else gltf=await loader.loadAsync(modelURL);
     const model=gltf.scene;
     fridge=model.getObjectByName('FreshFridge_Root');
+    cabinet=model.getObjectByName('Cabinet_Fixed');
     mainDoor=model.getObjectByName('Door_Main_Pivot');freezerDoor=model.getObjectByName('Door_Freezer_Pivot');spinach=model.getObjectByName('Food_Spinach');
     if(!fridge||!mainDoor||!freezerDoor||!spinach)throw new Error('模型缺少独立门轴或菠菜节点');
     spinRest=spinach.position.clone();
@@ -145,6 +164,7 @@ async function init3D(){
     const bounds=new THREE.Box3().setFromObject(model),center=bounds.getCenter(new THREE.Vector3());
     modelHeight=bounds.max.y-bounds.min.y;
     model.position.set(0,-center.y,0);place.add(model);
+    scene.updateMatrixWorld(true);closedLocalBounds=new THREE.Box3().setFromObject(model);
     mainDoor.rotation.y=maxAngle;freezerDoor.rotation.y=maxAngle;scene.updateMatrixWorld(true);
     packedLocalBounds=new THREE.Box3().setFromObject(model);
     mainDoor.rotation.y=0;freezerDoor.rotation.y=0;scene.updateMatrixWorld(true);
@@ -169,12 +189,46 @@ async function init3D(){
 
 function getPose(p){
   const table=width<900?mobiles:desktops;
-  const i=Math.min(table.length-2,Math.floor(p)),u=clamp(p-i,0,1),k=ease(i===1?clamp((u-.68)/.30,0,1):clamp((u-.04)/.76,0,1));
+  const i=Math.min(table.length-2,Math.floor(p)),u=clamp(p-i,0,1),k=chapterPoseEase(i,u);
   const result={};for(const key of Object.keys(table[0]))result[key]=THREE.MathUtils.lerp(table[i][key],table[i+1][key],k);
   if(p>=table.length-1)Object.assign(result,table.at(-1));
   if(width>=900&&p<.35)result.h+=.025*Math.sin(Math.PI*smooth(p/.35));
   if(width<900&&height<760){result.h*=.78;result.y+=.04}
   return result;
+}
+function projectBox(box){return projectWorldBox(box,camera,width,height)}
+function projectedBounds(objects){const box=new THREE.Box3();for(const object of objects)if(object)box.expandByObject(object);return projectBox(box)}
+function placeMeal(storyP,vh,vw){
+  const caption=$('meal-dish-caption'),motion=mealMotion(storyP),narrow=width<900;
+  caption.style.opacity='0';
+  if(!dishReady)return;
+  dishPlace.visible=motion.visible;if(!motion.visible)return;
+  dishPlace.scale.setScalar((narrow?.36:.23)*vw/.74);
+  dishPlace.rotation.set(.30,-.16,0);
+  dishPlace.position.set(((narrow?.235:.455)-.5)*vw,-((narrow?.83:.78)-.5)*vh,.72);
+  scene.updateMatrixWorld(true);
+  const fridgeBox=closedLocalBounds.clone().applyMatrix4(place.matrixWorld);
+  const copy=document.querySelector('.chapter-meal .chapter-copy'),meal=$('meal');
+  const note=document.querySelector('.chapter-meal .meal-note');
+  let leftLimit=0;
+  if(!narrow){
+    leftLimit=note.getBoundingClientRect().right+24;
+    for(const el of copy.querySelectorAll('.body-copy,.text-link')){
+      const range=document.createRange();range.selectNodeContents(el);leftLimit=Math.max(leftLimit,range.getBoundingClientRect().right+24);
+    }
+  }
+  caption.style.width=(narrow?Math.min(width*.45,170):width<1200?180:320)+'px';
+  const captionHeight=caption.getBoundingClientRect().height;
+  const topLimit=narrow?copy.getBoundingClientRect().bottom+scrollY-meal.offsetTop+16:$('nav').getBoundingClientRect().height+24;
+  const layout=solveMealPlacement({fridgeBox,dishBounds:dishLocalBounds,position:dishPlace.position,rotation:dishPlace.rotation,scale:dishPlace.scale.x,camera,width,height,leftLimit,topLimit,bottomLimit:height-captionHeight-42});
+  dishPlace.position.copy(layout.position);dishPlace.position.y-=motion.travel*vh*.70;dishPlace.scale.setScalar(layout.scale);
+  dishPlace.visible=layout.safe;
+  dishPlace.updateMatrixWorld(true);
+  const dishRect=projectBox(dishLocalBounds.clone().applyMatrix4(dishPlace.matrixWorld));
+  caption.style.left=((dishRect.left+dishRect.right)*.5)+'px';
+  caption.style.top=(dishRect.bottom+14)+'px';
+  caption.style.width=Math.min(narrow?width*.45:320,Math.max(120,(dishRect.right-dishRect.left)*.95))+'px';
+  caption.style.opacity=String(motion.caption*(layout.safe?1:0));
 }
 function fitPackedPose(template,vh,vw){
   const top=$('nav').getBoundingClientRect().height+24;
@@ -203,7 +257,7 @@ function fitPackedPose(template,vh,vw){
 }
 function applyPose(storyP,t){
   const p=sceneProgress(storyP),pose=getPose(p),vh=2*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))*cameraDistance,vw=vh*camera.aspect;
-  const pause=packedPause(storyP);let packed=width<900?{x:.30,y:.46,h:.42,yaw:.10,roll:0,pitch:.01}:{x:.42,y:.43,h:.62,yaw:.10,roll:0,pitch:.02};
+  const pause=packedPause(storyP);let packed=width<900?{x:.30,y:.46,h:.58,yaw:.10,roll:0,pitch:.01}:{x:.42,y:.43,h:.62,yaw:.10,roll:0,pitch:.02};
   if(width<900&&height<760){packed.h*=.78;packed.y+=.04}
   if(pause>0)packed=fitPackedPose(packed,vh,vw);
   for(const key of Object.keys(packed))pose[key]=THREE.MathUtils.lerp(pose[key],packed[key],pause);
@@ -224,7 +278,7 @@ function applyPose(storyP,t){
   }
   // The last pose belongs to a real, scrolling frame in the document.
   // It leaves with that frame, never behind a new section's opaque layer.
-  const dock=smooth((p-3.12)/.88);
+  const dock=dockProgress(p);
   if(dock>0){
     const box=$('dock-frame').getBoundingClientRect();
     pose.x=THREE.MathUtils.lerp(pose.x,(box.left+box.width*.5)/width,dock);
@@ -232,17 +286,29 @@ function applyPose(storyP,t){
     pose.h=THREE.MathUtils.lerp(pose.h,box.height*.64/height,dock);
   }
   const scale=pose.h*vh/modelHeight;
+  if(storyP>3.25&&!dishLoading)loadDish();
   const manual=(1-smooth(p/.70))*(dragAngle+hover.angle);
   const drift=!reduced&&p<.85?Math.sin(t*.46)*.095*(1-smooth(p/.85)):0;
   place.position.set((pose.x-.5)*vw,-(pose.y-.5)*vh-(1-intro.amount)*.65,0);
   place.scale.setScalar(scale);place.rotation.set(pose.pitch,pose.yaw+manual+drift,pose.roll);
   doorAngle=smooth((p-.20)/.54)*(1-smooth((p-2.70)/.26))*maxAngle;
   mainDoor.rotation.y=doorAngle;freezerDoor.rotation.y=doorAngle;
+  if(width<900&&storyP>3.60&&storyP<4.60){
+    const weight=smooth((storyP-3.60)/.20)*(1-smooth((storyP-4.50)/.10));
+    for(let iteration=0;iteration<2;iteration++){
+      scene.updateMatrixWorld(true);
+      const rect=projectedBounds([cabinet,mainDoor,freezerDoor,drawer]);
+      const dx=Math.max(0,12-rect.left)-Math.max(0,rect.right-width+12);
+      const dy=Math.max(0,rect.bottom-height+18);
+      place.position.x+=dx/width*vw*weight;place.position.y+=dy/height*vh*weight;
+    }
+  }
   drawer.position.copy(drawerRest);drawer.position.z+=drawerOffset(p);
   foodEntries.forEach((entry,index)=>{const state=foodPosition(index,entry.rest,p,width<900,true);entry.node.position.fromArray(state.position)});
+  placeMeal(storyP,vh,vw);
   focusAmount=smooth((p-1.73)/.27)*(1-smooth((p-2.13)/.50));
   const f=focusAmount;
-  spinach.visible=demo.spinach>0;
+  spinach.visible=true;
   if(f>0){spinach.position.copy(spinRest);spinach.position.z=THREE.MathUtils.lerp(spinRest.z,1.08,smooth(f/.62))}
   if(f>.62)spinach.position.lerp(new THREE.Vector3(-.80,1.14,1.55),smooth((f-.62)/.38));
   if(!reduced&&f>.97)spinach.position.y+=Math.sin(t*1.3)*.010*smooth((f-.97)/.03);
@@ -258,19 +324,21 @@ function applyPose(storyP,t){
   for(const element of [entryTickets,sceneFeedback]){element.style.opacity=String(controlsOpacity);element.inert=controlsOpacity<.01;element.setAttribute('aria-hidden',String(controlsOpacity<.01))}
   entryTickets.style.pointerEvents=controlsOpacity>.9?'auto':'none';
   document.querySelectorAll('[data-intake-step]').forEach((step,i)=>step.classList.toggle('active',i===(p<.78?0:p<1.46?1:2)));
+  $('dock-frame').style.opacity=String(smooth((storyP-4.48)/.12));
   const priorityOpacity=smooth((p-1.94)/.075);
   chapterCopies.forEach((copy,index)=>{
-    const amount=copy.closest('.chapter-packed')?smooth((storyP-2.18)/.12)*(1-smooth((storyP-2.70)/.06)):
+    const amount=copy.closest('.chapter-handoff')?smooth((storyP-4.80)/.18):copy.closest('.chapter-meal')?smooth((storyP-3.72)/.16):copy.closest('.chapter-packed')?smooth((storyP-2.18)/.12)*(1-smooth((storyP-2.70)/.06)):
       width<900?smooth((storyP-(index+1-.02))/.02):(copy.closest('.chapter-priority')?priorityOpacity:1);
     copy.style.opacity=String(amount);copy.style.pointerEvents=amount>.9?'auto':'none';copy.inert=amount<.01;
   });
   if(bg!==lastBg){$('stage').style.backgroundColor=bg;document.body.style.backgroundColor=bg;lastBg=bg}
+  document.querySelectorAll('.packed-decoration,.packed-label').forEach(el=>{el.style.opacity=String(smooth((storyP-2.22)/.16)*(1-smooth((storyP-2.68)/.10)))});
   const chapter=Math.min(chapters.length-1,Math.round(storyP));
   if(chapter!==lastChapter){links.forEach((l,i)=>l.classList.toggle('current',i===chapter));lastChapter=chapter}
   $('drag-handle').style.opacity=String(1-smooth(p/.4));$('drag-handle').style.pointerEvents=p<.4?'auto':'none';
   $('fridge-hover').style.pointerEvents=p<.22?'auto':'none';
   $('chapter-dots')?.classList.toggle('past-story',scrollY>chapters.at(-1).offsetTop+height*.6);
-  if(t-lastDiagnostic>.12){lastDiagnostic=t;$('fridge-canvas').dataset.pose=JSON.stringify({progress:+p.toFixed(4),doorAngle:+THREE.MathUtils.radToDeg(doorAngle).toFixed(3),mainPivot:mainDoor.position.toArray(),freezerPivot:freezerDoor.position.toArray(),mainScale:mainDoor.scale.toArray(),freezerScale:freezerDoor.scale.toArray(),spinachZ:+spinach.position.z.toFixed(4),rootScale:+scale.toFixed(5),rootYaw:+place.rotation.y.toFixed(4),drawerZ:+drawer.position.z.toFixed(4),foodIntake:foodEntries.map((e,i)=>({name:e.node.name,progress:+foodPosition(i,e.rest,p).progress.toFixed(3),position:e.node.position.toArray(),scale:e.node.scale.toArray()}))});}
+  if(t-lastDiagnostic>.12){lastDiagnostic=t;scene.updateMatrixWorld(true);$('fridge-canvas').dataset.pose=JSON.stringify({modelRect:projectedBounds([cabinet,mainDoor,freezerDoor,drawer]),dishRect:dishReady&&dishPlace.visible?projectedBounds([dishPlace]):null,progress:+p.toFixed(4),doorAngle:+THREE.MathUtils.radToDeg(doorAngle).toFixed(3),mainPivot:mainDoor.position.toArray(),freezerPivot:freezerDoor.position.toArray(),mainScale:mainDoor.scale.toArray(),freezerScale:freezerDoor.scale.toArray(),spinachZ:+spinach.position.z.toFixed(4),rootScale:+scale.toFixed(5),rootYaw:+place.rotation.y.toFixed(4),drawerZ:+drawer.position.z.toFixed(4),foodIntake:foodEntries.map((e,i)=>({name:e.node.name,progress:+foodPosition(i,e.rest,p).progress.toFixed(3),position:e.node.position.toArray(),scale:e.node.scale.toArray()}))});}
   scene.updateMatrixWorld(true);
   updateLocator(f);
   if(!reduced){$('ribbon-text').setAttribute('startOffset',String(-((t*32)%940)));}
@@ -335,14 +403,9 @@ drag.addEventListener('pointerup',()=>{dragging=false;wake()});
 drag.addEventListener('pointercancel',()=>{dragging=false;wake()});
 drag.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();dragAngle+=(e.key==='ArrowLeft'?-.3:.3);wake()}});
 
-// One inventory, shared by the story and the local App. Unknown dates never get a countdown.
+// The 3D still life is explicitly illustrative; personal stock stays in the App.
 let demo=snapshot();
-function updateDemoUI(){
-  demo=snapshot();$('inventory-status').lastElementChild.textContent=`菠菜 ${demo.spinach} 把 · 鸡蛋 ${demo.eggs} 个`;
-  const r=demo.records.find(r=>r.kind==='spinach');$('food-note').querySelector('strong').textContent=r?`菠菜 · ${expiryLabel(r)}`:'菠菜已记为吃完';wake();
-}
-subscribe(updateDemoUI);updateDemoUI();
-
+subscribe(()=>{demo=snapshot();wake()});
 // Lightweight overview: changing a method only changes the illustration, never inventory.
 const intakeModes={
   photo:{title:'这一袋，一起记下来。',label:'从照片，到食材清单',rows:[['番茄','3 个'],['鲜牛奶','1 瓶'],['西兰花','1 颗']],note:'照片流程示意 · 核对后再入库',cta:'去 App 试试拍食材',source:'<div class="photo-card"><div class="viewfinder"><img src="/app/assets/tomatoes.webp" alt="番茄" width="170" height="170"><img src="/app/assets/milk.webp" alt="鲜牛奶" width="150" height="190"><img src="/app/assets/broccoli.webp" alt="西兰花" width="160" height="160"><i></i></div><span>刚买回来的新鲜</span><b>✳</b></div>'},
@@ -390,7 +453,7 @@ $('load-app').onclick=loadApp;
 if(embeddedApp){$('standalone-app').href='#app-showcase';$('standalone-app').removeAttribute('target');$('standalone-app').textContent='在下方体验 App ↓'}
 new IntersectionObserver((entries,observer)=>{if(entries.some(e=>e.isIntersecting)){loadApp();observer.disconnect()}},{rootMargin:'250px'}).observe($('app-showcase'));
 
-window.freshHome={inspect(){return{ready,scroll:scrollY,progress:displayed.p,sceneProgress:sceneProgress(displayed.p),packedPause:packedPause(displayed.p),packedBounds:packedFitCache?.bounds,packedAvailable:packedFitCache?.available,targetProgress:motion.p,doorAngle:THREE.MathUtils.radToDeg(doorAngle),focus:focusAmount,mainPivot:mainDoor?.position.toArray(),freezerPivot:freezerDoor?.position.toArray(),spinach:spinach?.position.toArray(),spinachRest:spinRest?.toArray(),modelHeight,placeScale:place?.scale.toArray(),rootPosition:place?.position.toArray(),drawer:drawer?.position.toArray(),foodIntake:foodEntries.map(e=>({name:e.node.name,position:e.node.position.toArray(),scale:e.node.scale.toArray()})),rootRotation:place?.rotation.toArray(),hover:{...hover},appStarted,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,fps,viewport:[width,height],demo:{...demo},performance:{...perf},errors:[...perf.errors]}}};
+window.freshHome={inspect(){return{ready,scroll:scrollY,progress:displayed.p,sceneProgress:sceneProgress(displayed.p),packedPause:packedPause(displayed.p),packedBounds:packedFitCache?.bounds,packedAvailable:packedFitCache?.available,targetProgress:motion.p,doorAngle:THREE.MathUtils.radToDeg(doorAngle),focus:focusAmount,mainPivot:mainDoor?.position.toArray(),freezerPivot:freezerDoor?.position.toArray(),spinach:spinach?.position.toArray(),spinachRest:spinRest?.toArray(),dishReady,dishVisible:dishPlace?.visible,modelHeight,placeScale:place?.scale.toArray(),rootPosition:place?.position.toArray(),drawer:drawer?.position.toArray(),foodIntake:foodEntries.map(e=>({name:e.node.name,position:e.node.position.toArray(),scale:e.node.scale.toArray()})),rootRotation:place?.rotation.toArray(),hover:{...hover},appStarted,drawCalls:renderer?.info.render.calls,triangles:renderer?.info.render.triangles,fps,viewport:[width,height],demo:{...demo},performance:{...perf},errors:[...perf.errors]}}};
 setupScroll();
 // The complete HTML and CSS paint immediately. Three.js decoding never blocks the page shell.
 requestAnimationFrame(()=>setTimeout(init3D,0));
